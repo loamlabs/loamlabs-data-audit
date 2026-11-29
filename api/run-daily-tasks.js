@@ -8,6 +8,7 @@ const abandonedFlags = require('../lib/abandoned-flags');
 const { partsFingerprint } = require('../lib/abandoned-log');
 const { runPresetPriceCheck, renderSection: renderPresetSection } = require('../lib/preset-price-check');
 const { shareSavesLine } = require('../lib/share-build');
+const { runHubPinCheck, pinIssueCount, pinLines, appendPinsSection } = require('../lib/hub-pins');
 const { isSystemHub, collapseProductLine, systemHubsLine, loadRemainingVariants, geometryReviewLine, weightIssueLine } = require('../lib/data-health');
 
 // --- SHARED CONFIGURATION ---
@@ -234,9 +235,14 @@ async function runDataAudit() {
     // Preset price drift (read only; a clean result adds nothing, a read failure becomes one line)
     const presetResult = await runPresetPriceCheck(client);
     console.log(`Preset price check: ${presetResult.checked} presets, ${presetResult.findings.length} findings.`);
+    // Hub pins (read only): the hub-choice masters pin each hub's price; the builder refuses a master whose pin differs from the live hub price. A problem counts as an issue
+    // (so the email goes out); a clean result adds ONE line to an email that is going out anyway and never causes one. A failed read is one line, never a crash.
+    let pinResult = null;
+    try { pinResult = await runHubPinCheck(client); } catch (e) { pinResult = { failed: 'the check failed: ' + String(e && e.message || e).slice(0, 100) }; }
+    console.log('Hub pins: ' + pinLines(pinResult).join(' | '));
     // Share Build: a line only when yesterday's (UTC day) saves went above the alert level
     const shareLine = await shareSavesLine(redis, Date.now() - 86400000);
-    const totalIssues = errors.unpublished.length + errors.missingData.length + presetResult.findings.length + errors.geometryReview.length + (shareLine ? 1 : 0);
+    const totalIssues = errors.unpublished.length + errors.missingData.length + presetResult.findings.length + errors.geometryReview.length + (shareLine ? 1 : 0) + pinIssueCount(pinResult);
     console.log(`Data Audit complete. Found ${totalIssues} total issues.`);
     
     if (totalIssues > 0) {
@@ -245,6 +251,7 @@ async function runDataAudit() {
         if (errors.missingData.length > 0) emailHtml += `<hr><h2>Missing Data (${errors.missingData.length})</h2><ul>${errors.missingData.map(e => `<li>${e}</li>`).join('')}</ul>`;
         if (errors.geometryReview.length > 0) emailHtml += `<hr><h2>Hub geometry: variant differs from product (${errors.geometryReview.length})</h2><p>The order webhook reads the variant value first. If the variant number is the intended per-spacing value, remove or update the product-level copy; if the product copy is the right one, fix the variant.</p><ul>${errors.geometryReview.map(e => `<li>${e}</li>`).join('')}</ul>`;
         emailHtml += renderPresetSection(presetResult);
+        emailHtml = appendPinsSection(emailHtml, pinResult);
         if (shareLine) emailHtml += `<hr><h2>Share Build (1)</h2><p>${shareLine}</p>`;
         emailHtml += systemHubsLine(systemHubsSkipped);
         await resend.emails.send({ from: 'LoamLabs Audit <info@loamlabsusa.com>', to: REPORT_EMAIL_TO, subject: `Data Health Report: ${totalIssues} Issues Found`, html: emailHtml });
