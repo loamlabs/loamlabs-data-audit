@@ -10,6 +10,7 @@ const { runPresetPriceCheck, renderSection: renderPresetSection } = require('../
 const { shareSavesLine } = require('../lib/share-build');
 const { runHubPinCheck, pinIssueCount, pinLines, appendPinsSection } = require('../lib/hub-pins');
 const { callVendorRun } = require('../lib/vendor-call');
+const { safeBerdCheck, renderBerdSection } = require('../lib/berd-decision-check');
 const { isSystemHub, collapseProductLine, systemHubsLine, loadRemainingVariants, geometryReviewLine, weightIssueLine } = require('../lib/data-health');
 
 // --- SHARED CONFIGURATION ---
@@ -82,7 +83,7 @@ async function sendAbandonedBuildReport() {
 
 async function runDataAudit() {
     console.log("Running Task: Data Audit...");
-    const PAGINATED_PRODUCTS_QUERY = `query($cursor: String) { products(first: 50, after: $cursor, query: "tag:'component:rim' OR tag:'component:hub' OR tag:'component:spoke' OR tag:'component:nipple'") { edges { node { id title status tags onlineStoreUrl productType vendor variantsCount { count } variants(first: 50) { pageInfo { hasNextPage endCursor } edges { node { id title metafields(first: 50, namespace: "custom") { edges { node { key value } } } } } } metafields(first: 50, namespace: "custom") { edges { node { key value } } } } } pageInfo { hasNextPage endCursor } } }`;
+    const PAGINATED_PRODUCTS_QUERY = `query($cursor: String) { products(first: 50, after: $cursor, query: "tag:'component:rim' OR tag:'component:hub' OR tag:'component:spoke' OR tag:'component:nipple'") { edges { node { id title status tags onlineStoreUrl productType vendor createdAt publishedAt variantsCount { count } variants(first: 50) { pageInfo { hasNextPage endCursor } edges { node { id title metafields(first: 50, namespace: "custom") { edges { node { key value } } } } } } metafields(first: 50, namespace: "custom") { edges { node { key value } } } } } pageInfo { hasNextPage endCursor } } }`;
     const client = new shopify.clients.Graphql({ session: getSession() });
     let allProducts = [], hasNextPage = true, cursor = null;
     do {
@@ -243,7 +244,10 @@ async function runDataAudit() {
     console.log('Hub pins: ' + pinLines(pinResult).join(' | '));
     // Share Build: a line only when yesterday's (UTC day) saves went above the alert level
     const shareLine = await shareSavesLine(redis, Date.now() - 86400000);
-    const totalIssues = errors.unpublished.length + errors.missingData.length + presetResult.findings.length + errors.geometryReview.length + (shareLine ? 1 : 0) + pinIssueCount(pinResult);
+    // New hubs with no Berd decision (read only, from the products already read above; a failure is a log line)
+    const berdList = safeBerdCheck(allProducts);
+    console.log(`Berd decision check: ${berdList.length} new hub(s) without a decision.`);
+    const totalIssues = berdList.length + errors.unpublished.length + errors.missingData.length + presetResult.findings.length + errors.geometryReview.length + (shareLine ? 1 : 0) + pinIssueCount(pinResult);
     console.log(`Data Audit complete. Found ${totalIssues} total issues.`);
     
     if (totalIssues > 0) {
@@ -254,6 +258,7 @@ async function runDataAudit() {
         emailHtml += renderPresetSection(presetResult);
         emailHtml = appendPinsSection(emailHtml, pinResult);
         if (shareLine) emailHtml += `<hr><h2>Share Build (1)</h2><p>${shareLine}</p>`;
+        emailHtml += renderBerdSection(berdList);
         emailHtml += systemHubsLine(systemHubsSkipped);
         await resend.emails.send({ from: 'LoamLabs Audit <info@loamlabsusa.com>', to: REPORT_EMAIL_TO, subject: `Data Health Report: ${totalIssues} Issues Found`, html: emailHtml });
     }
