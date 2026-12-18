@@ -9,6 +9,7 @@ const { partsFingerprint } = require('../lib/abandoned-log');
 const { runPresetPriceCheck, renderSection: renderPresetSection } = require('../lib/preset-price-check');
 const { shareSavesLine } = require('../lib/share-build');
 const { runHubPinCheck, pinIssueCount, pinLines, appendPinsSection } = require('../lib/hub-pins');
+const { callVendorRun } = require('../lib/vendor-call');
 const { isSystemHub, collapseProductLine, systemHubsLine, loadRemainingVariants, geometryReviewLine, weightIssueLine } = require('../lib/data-health');
 
 // --- SHARED CONFIGURATION ---
@@ -321,6 +322,14 @@ async function triggerProject321Watcher() {
     }
 }
 
+// --- Task 4c: BOX Vendor Watcher call (Dec 17 2026): boxcomponents.com asks readers to go slowly, so BOX rules are read politely in their own call, in parallel with tasks 4 and 4b. With no BOX rule yet it finds nothing to do. ---
+async function triggerBoxWatcher() {
+    console.log("Running Task: Triggering Remote Vendor Watcher for BOX...");
+    const r = await callVendorRun({ vendor: 'BOX', secret: CRON_SECRET });
+    console.log("BOX Watcher Response:", r.httpStatus, r.body);
+    return r.result;
+}
+
 // --- NEW Task 5: Library SEO Metafield Sync (SEO PROJECT) ---
 async function updateLibrarySEO() {
     console.log("Running Task: Update Library SEO Metafield...");
@@ -444,13 +453,14 @@ module.exports = async (req, res) => {
             runOversellAudit(),
             triggerVendorWatcher(),
             triggerProject321Watcher(),   // runs in parallel with the main Watcher call, each in its own function on the dashboard
+            triggerBoxWatcher(),
             updateLibrarySEO() // Added SEO Task here
         ]);
         
         console.log("All daily tasks finished.", results);
         
         results.forEach((result, index) => { 
-            const taskNames = ['Abandoned Report', 'Data Audit', 'Oversell Audit', 'Vendor Watcher Trigger', 'Project321 Watcher Trigger', 'Library SEO'];
+            const taskNames = ['Abandoned Report', 'Data Audit', 'Oversell Audit', 'Vendor Watcher Trigger', 'Project321 Watcher Trigger', 'BOX Watcher Trigger', 'Library SEO'];
             if (result.status === 'rejected') {
                 console.error(`Task "${taskNames[index]}" failed:`, result.reason); 
             }
