@@ -43,9 +43,7 @@ test('no red flag note for a straight pull, hook flange, a blank hub type or a C
   for (const type of ['Hook Flange', 'Straight Pull']) assert.equal(lines([sixBoltJ(null, { type })])[0].includes('flange size missing'), false, 'missing flange on a hub that is not a 6-bolt J-bend says nothing');
 });
 
-test('a hub that offers both 6-bolt and Centerlock counts as 6-bolt; other spellings of the value work; no brake value at all is not 6-bolt', () => {
-  assert.ok(lines([sixBoltJ(55, { brake: '["6-Bolt","Centerlock"]' })])[0].includes('RED FLAG'));
-  assert.ok(lines([sixBoltJ(55, { brake: '["Centerlock","6-Bolt"]' })])[0].includes('RED FLAG'));
+test('other spellings of 6-bolt ONLY work; no brake value at all is not 6-bolt', () => {
   for (const v of ['6-Bolt', '6-bolt', '6 Bolt', '["6-bolt"]']) assert.ok(lines([sixBoltJ(55, { brake: v })])[0].includes('RED FLAG'), v);
   assert.equal(lines([sixBoltJ(55, { variants: [[mf('hub_flange_diameter_left', '55')]] })])[0].includes('RED FLAG'), false);
   assert.equal(C.offersSixBolt('["Rim Brake","No Disc"]'), false); assert.equal(C.offersSixBolt('Centerlock'), false); assert.equal(C.offersSixBolt(''), false);
@@ -63,7 +61,8 @@ test('the smallest value across the hub\'s 6-bolt variants is used; Centerlock-o
   const h = hub(500, { product: [mf('hub_type', 'Classic Flange')], variants: [
     [mf('wheel_spec_brake_interface', '["6-Bolt"]'), mf('hub_flange_diameter_left', '60')],
     [mf('wheel_spec_brake_interface', '["6-Bolt"]'), mf('hub_flange_diameter_left', '54')],
-    [mf('wheel_spec_brake_interface', '["Centerlock"]'), mf('hub_flange_diameter_left', '40')]] });
+    [mf('wheel_spec_brake_interface', '["Centerlock"]'), mf('hub_flange_diameter_left', '40')],
+    [mf('wheel_spec_brake_interface', '["6-Bolt","Centerlock"]'), mf('hub_flange_diameter_left', '40')]] });
   assert.ok(lines([h])[0].includes('rotor-side flange 54 mm'));
   const big = hub(501, { product: [mf('hub_type', 'Classic Flange')], variants: [[mf('wheel_spec_brake_interface', '["6-Bolt"]'), mf('hub_flange_diameter_left', '60'), mf('hub_flange_diameter_right', '40')]] });
   assert.equal(lines([big])[0].includes('RED FLAG'), false, 'a small right (drive side) flange does not count');
@@ -118,4 +117,30 @@ test('no extra Shopify call and no new field in the audit read: the same query, 
   assert.equal(/hub_flange_diameter|wheel_spec_brake_interface/.test(src.split('runDataAudit')[1].split('OVERSELL_QUERY')[0].match(/PAGINATED_PRODUCTS_QUERY = `[^`]*`/)[0]), false, 'the query text did not grow');
   const lib = fs.readFileSync(path.join(__dirname, '..', 'lib', 'berd-decision-check.js'), 'utf8');
   assert.equal(/fetch\(|client\.query|require\('@shopify|supabase/i.test(lib), false, 'the check makes no call of its own');
+});
+
+// ---- Dec 20: only hubs that are 6-bolt ONLY are judged (Jerry's adapter rule) ----------------------------------------------------------------------------------------------
+test('6-Bolt only at 55 mm is flagged; 6-Bolt + Centerlock at 46 mm (Project321 RG3) is NOT; 6-Bolt + No Disc and 6-Bolt + Rim Brake are NOT; no "flange size missing" for them either', () => {
+  assert.ok(lines([sixBoltJ(55, { brake: '["6-Bolt"]' })])[0].includes('RED FLAG'));
+  for (const brake of ['["6-Bolt","Centerlock"]', '["Centerlock","6-Bolt"]', '["6-Bolt","No Disc"]', '["6-Bolt","Rim Brake"]', '["6-Bolt","Rim Brakes","No Discs"]', '6-Bolt, Centerlock', '6 Bolt / center-lock', '["6-Bolt","Centerlock","No Disc","Rim Brake"]']) {
+    const l = lines([sixBoltJ(46, { brake })]); assert.equal(l.length, 1, brake); assert.equal(l[0], 'Acme: New 6-bolt Hub (published 2026-12-21)', brake);
+    const m = lines([sixBoltJ(null, { brake })]); assert.equal(m[0].includes('flange size missing'), false, brake);
+  }
+});
+test('a hub with one 6-bolt-only variant at 55 and Centerlock variants at 46 is judged on 55; a hub with no 6-bolt-only variant gets nothing; Centerlock-only still nothing', () => {
+  const h = hub(500, { product: [mf('hub_type', 'Classic Flange')], variants: [
+    [mf('wheel_spec_brake_interface', '["6-Bolt"]'), mf('hub_flange_diameter_left', '55')],
+    [mf('wheel_spec_brake_interface', '["6-Bolt","Centerlock"]'), mf('hub_flange_diameter_left', '46')],
+    [mf('wheel_spec_brake_interface', '["Centerlock"]'), mf('hub_flange_diameter_left', '45')]] });
+  assert.ok(lines([h])[0].endsWith(NOTE(55)));
+  const none = hub(501, { product: [mf('hub_type', 'Classic Flange')], variants: [[mf('wheel_spec_brake_interface', '["6-Bolt","Centerlock"]'), mf('hub_flange_diameter_left', '46')], [mf('wheel_spec_brake_interface', '["Centerlock"]'), mf('hub_flange_diameter_left', '45')]] });
+  assert.equal(C.redFlagOf(none), null);
+  assert.equal(C.redFlagOf(sixBoltJ(45, { brake: '["Centerlock"]' })), null);
+  const missingMix = hub(502, { product: [mf('hub_type', 'Classic Flange')], variants: [[mf('wheel_spec_brake_interface', '["6-Bolt"]')], [mf('wheel_spec_brake_interface', '["6-Bolt","Centerlock"]'), mf('hub_flange_diameter_left', '46')]] });
+  assert.deepEqual(C.redFlagOf(missingMix), { kind: 'missing' }, 'only the 6-bolt-only variant is judged, and it has no flange value');
+});
+test('sixBoltOnly: the parsing (JSON list or plain text, case, spacing, hyphen, plural)', () => {
+  for (const v of ['["6-Bolt"]', '6-Bolt', '6 bolt', '6-BOLT']) assert.equal(C.sixBoltOnly(v), true, v);
+  for (const v of ['["6-Bolt","Centerlock"]', 'Centerlock', '', null, undefined, '["No Disc"]', '["Rim Brakes","6-bolts"]', '6-Bolt, No-Disc', '6-Bolt Center Lock']) assert.equal(C.sixBoltOnly(v), false, String(v));
+  assert.equal(C.sixBoltOnly('["6-Bolts"]'), true);
 });
