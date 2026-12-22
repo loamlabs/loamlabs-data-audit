@@ -8,6 +8,7 @@ const abandonedFlags = require('../lib/abandoned-flags');
 const { partsFingerprint } = require('../lib/abandoned-log');
 const { runPresetPriceCheck, renderSection: renderPresetSection } = require('../lib/preset-price-check');
 const { shareSavesLine } = require('../lib/share-build');
+const { shareCartSavesLine } = require('../lib/share-cart');
 const { runHubPinCheck, pinIssueCount, pinLines, appendPinsSection } = require('../lib/hub-pins');
 const { callVendorRun } = require('../lib/vendor-call');
 const { safeBerdCheck, renderBerdSection } = require('../lib/berd-decision-check');
@@ -243,7 +244,8 @@ async function runDataAudit() {
     try { pinResult = await runHubPinCheck(client); } catch (e) { pinResult = { failed: 'the check failed: ' + String(e && e.message || e).slice(0, 100) }; }
     console.log('Hub pins: ' + pinLines(pinResult).join(' | '));
     // Share Build: a line only when yesterday's (UTC day) saves went above the alert level
-    const shareLine = await shareSavesLine(redis, Date.now() - 86400000);
+    // Shared CART links are counted on the same line (one issue, only above their own alert level)
+    const shareLine = [await shareSavesLine(redis, Date.now() - 86400000), await shareCartSavesLine(redis, Date.now() - 86400000)].filter(Boolean).join(' ');
     // New hubs with no Berd decision (read only, from the products already read above; a failure is a log line)
     const berdList = safeBerdCheck(allProducts);
     console.log(`Berd decision check: ${berdList.length} new hub(s) without a decision.`);
