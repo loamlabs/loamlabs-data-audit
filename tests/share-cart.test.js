@@ -59,7 +59,7 @@ test('shape: an in-progress build, empty text, wrong types and unknown fields ar
 
 test('allow-list for lines: only kind, variantId, quantity, wheel, category, spareColor, spareSide, spareForBuild; text must be short plain labels; spare fields only on spare spoke items and must point at a build in the cart', async () => {
   const h = C.createSaveHandler({ redis: fakeRedis() });
-  assert.deepEqual(C.LINE_KEYS, ['kind', 'variantId', 'quantity', 'wheel', 'category', 'spareColor', 'spareSide', 'spareForBuild']); assert.deepEqual(C.LINE_KINDS, ['accessory', 'spare_spokes', 'plain']);
+  assert.deepEqual(C.LINE_KEYS, ['kind', 'variantId', 'quantity', 'wheel', 'category', 'spareColor', 'spareSide', 'spareForBuild', 'forBuild']); assert.deepEqual(C.LINE_KINDS, ['accessory', 'spare_spokes', 'plain']);
   const bad = async (l, re) => { const r = await save(h, cart({ lines: [l] })); assert.equal(r.code, 400, JSON.stringify(l)); assert.match(r.body.error, re); };
   await bad(line({ wheel: 'x'.repeat(61) }), /wheel/); await bad(line({ category: 'a=b' }), /category/); await bad(line({ spareColor: 'a@b.c' }), /spareColor/); await bad(line({ wheel: 5 }), /wheel/);
   await bad(line({ category: 'https://x.example' }), /category/); await bad(line({ spareColor: 'Black' }), /spare fields/); await bad(line({ kind: 'spare_spokes', spareForBuild: 'B-NOPE' }), /does not match a build/); await bad(line({ kind: 'spare_spokes', spareForBuild: 'a b' }), /spareForBuild/);
@@ -212,4 +212,26 @@ test('Data Health email: no cart line at 500 or fewer; one line above 500; with 
   const quiet = loadAudit({ [C.saveCountKey(y)]: 500 }); await quiet.run(); assert.ok(quiet.sent.every((m) => !/Share Cart/.test(m.html)));
   const busy = loadAudit({ [C.saveCountKey(y)]: 650 }); await busy.run(); assert.equal(busy.sent.length, 1); assert.match(busy.sent[0].html, /Share Cart saved 650 links on \d{4}-\d\d-\d\d/); assert.match(busy.sent[0].html, /Data Health Report \(\d+ issues\)/);
   const both = loadAudit({ [C.saveCountKey(y)]: 650, [S.saveCountKey(y)]: 700 }); await both.run(); assert.match(both.sent[0].html, /Share Build saved 700 links.*Share Cart saved 650 links/);
+});
+
+test('forBuild: allowed on accessory and spare_spokes lines when it matches a build in the cart; refused on plain, with no matching build, or with a bad id; spareForBuild and old payloads work as before', async () => {
+  const redis = fakeRedis(); const h = C.createSaveHandler({ redis }); const g = C.createGetHandler({ redis });
+  const two = (lines) => cart({ builds: [build(1), build(2)], lines });
+  const bad = async (l, re) => { const r = await save(h, two([l])); assert.equal(r.code, 400, JSON.stringify(l)); assert.match(r.body.error, re); };
+  const spare = (o = {}) => line({ kind: 'spare_spokes', category: 'Spare Spokes', spareColor: 'Black', spareSide: 'Rear', ...o });
+  const r = await save(h, two([line({ forBuild: 'B-2' }), spare({ forBuild: 'B-1' }), { kind: 'plain', variantId: '41000000001', quantity: 1 }])); assert.equal(r.code, 200, JSON.stringify(r.body));
+  const back = await open(g, r.body.shareId, LIVE); assert.equal(back.body.lines[0].forBuild, 'B-2'); assert.equal(back.body.lines[1].forBuild, 'B-1'); assert.equal(back.body.lines[2].forBuild, undefined);
+  await bad({ kind: 'plain', variantId: '41000000001', quantity: 1, forBuild: 'B-1' }, /forBuild belongs only/);
+  await bad(line({ forBuild: 'B-NOPE' }), /does not match a build/); await bad(spare({ forBuild: 'B-NOPE' }), /does not match a build/);
+  await bad(line({ forBuild: '' }), /forBuild must be a build id/); await bad(line({ forBuild: 'x'.repeat(81) }), /forBuild must be a build id/); await bad(line({ forBuild: 'a b' }), /forBuild must be a build id/); await bad(line({ forBuild: '<b>' }), /(forBuild|HTML|<)/i); await bad(line({ forBuild: 5 }), /forBuild must be a build id/);
+  await bad(line({ spareForBuild: 'B-1' }), /spare fields/); await bad(line({ spareColor: 'Black' }), /spare fields/); await bad(line({ spareSide: 'Rear' }), /spare fields/);
+  assert.equal((await save(h, two([spare({ spareForBuild: 'B-1' })]))).code, 200, 'old spareForBuild still works');
+  assert.equal((await save(h, cart())).code, 200, 'old payload without forBuild is unchanged');
+  assert.equal((await save(h, two([line({ forBuild: null })]))).code, 200, 'null is treated as absent, like spareForBuild');
+});
+test('forBuild: a cart stored before this change opens exactly as stored', async () => {
+  const redis = fakeRedis(); const g = C.createGetHandler({ redis });
+  const old = { v: 1, cart: { v: 1, builds: [{ ...build(1) }], lines: [{ kind: 'spare_spokes', variantId: '51797698478387', quantity: 2, spareForBuild: 'B-1' }] }, meta: {} };
+  redis.store.set('shared_cart:ABCDEFGH23', JSON.stringify(old));
+  const back = await open(g, 'ABCDEFGH23', LIVE); assert.equal(back.code, 200); assert.deepEqual(back.body, old.cart);
 });
