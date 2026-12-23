@@ -59,7 +59,7 @@ test('shape: an in-progress build, empty text, wrong types and unknown fields ar
 
 test('allow-list for lines: only kind, variantId, quantity, wheel, category, spareColor, spareSide, spareForBuild; text must be short plain labels; spare fields only on spare spoke items and must point at a build in the cart', async () => {
   const h = C.createSaveHandler({ redis: fakeRedis() });
-  assert.deepEqual(C.LINE_KEYS, ['kind', 'variantId', 'quantity', 'wheel', 'category', 'spareColor', 'spareSide', 'spareForBuild', 'forBuild']); assert.deepEqual(C.LINE_KINDS, ['accessory', 'spare_spokes', 'plain']);
+  assert.deepEqual(C.LINE_KEYS, ['kind', 'variantId', 'quantity', 'wheel', 'category', 'spareColor', 'spareSide', 'spareForBuild', 'forBuild', 'bundleId', 'kitFor']); assert.deepEqual(C.LINE_KINDS, ['accessory', 'spare_spokes', 'plain', 'hub_bundle']);
   const bad = async (l, re) => { const r = await save(h, cart({ lines: [l] })); assert.equal(r.code, 400, JSON.stringify(l)); assert.match(r.body.error, re); };
   await bad(line({ wheel: 'x'.repeat(61) }), /wheel/); await bad(line({ category: 'a=b' }), /category/); await bad(line({ spareColor: 'a@b.c' }), /spareColor/); await bad(line({ wheel: 5 }), /wheel/);
   await bad(line({ category: 'https://x.example' }), /category/); await bad(line({ spareColor: 'Black' }), /spare fields/); await bad(line({ kind: 'spare_spokes', spareForBuild: 'B-NOPE' }), /does not match a build/); await bad(line({ kind: 'spare_spokes', spareForBuild: 'a b' }), /spareForBuild/);
@@ -234,4 +234,29 @@ test('forBuild: a cart stored before this change opens exactly as stored', async
   const old = { v: 1, cart: { v: 1, builds: [{ ...build(1) }], lines: [{ kind: 'spare_spokes', variantId: '51797698478387', quantity: 2, spareForBuild: 'B-1' }] }, meta: {} };
   redis.store.set('shared_cart:ABCDEFGH23', JSON.stringify(old));
   const back = await open(g, 'ABCDEFGH23', LIVE); assert.equal(back.code, 200); assert.deepEqual(back.body, old.cart);
+});
+
+test('hub_bundle: hub, freehub body and kit lines carry bundleId and kitFor; every refusal; plain and old carts unchanged', async () => {
+  const redis = fakeRedis(); const h = C.createSaveHandler({ redis }); const g = C.createGetHandler({ redis });
+  const hb = (o = {}) => ({ kind: 'hub_bundle', variantId: '41000000001', quantity: 1, bundleId: 'hub-bundle-abc_1', ...o });
+  const kit = (o = {}) => hb({ variantId: '41000000002', kitFor: '41000000001', ...o });
+  const bad = async (lines, re) => { const r = await save(h, cart({ lines })); assert.equal(r.code, 400, JSON.stringify(lines)); assert.match(r.body.error, re); };
+  const r = await save(h, cart({ lines: [hb(), hb({ variantId: '41000000003' }), kit(), kit({ variantId: '41000000004', kitFor: 41000000003 })] })); assert.equal(r.code, 200, JSON.stringify(r.body));
+  const back = await open(g, r.body.shareId, LIVE); const L = back.body.lines;
+  assert.equal(L[0].bundleId, 'hub-bundle-abc_1'); assert.equal(L[0].kitFor, undefined); assert.equal(L[2].kitFor, '41000000001'); assert.equal(L[3].kitFor, '41000000003'); assert.equal(L[2].kind, 'hub_bundle');
+  await bad([hb({ bundleId: undefined })], /needs a bundleId/); await bad([hb({ bundleId: '' })], /bundleId must be/); await bad([hb({ bundleId: 'a b' })], /bundleId must be/); await bad([hb({ bundleId: '<b>' })], /(bundleId|<)/); await bad([hb({ bundleId: 'x'.repeat(81) })], /bundleId must be/); await bad([hb({ bundleId: 7 })], /bundleId must be/);
+  assert.equal((await save(h, cart({ lines: [hb({ bundleId: 'x'.repeat(80) })] }))).code, 200);
+  await bad([hb(), kit({ kitFor: '41000000099' })], /kitFor does not match/); await bad([kit()], /kitFor does not match/); await bad([hb(), kit({ kitFor: '41000000002' })], /kitFor does not match/);
+  await bad([hb({ bundleId: 'other-1' }), kit()], /kitFor does not match/); await bad([hb(), kit({ kitFor: 'abc' })], /kitFor must be/); await bad([hb(), kit({ kitFor: '12' })], /kitFor must be/);
+  await bad([{ kind: 'plain', variantId: '41000000001', quantity: 1, kitFor: '41000000002' }], /kitFor belongs only/); await bad([line({ kitFor: '41000000002' })], /kitFor belongs only/);
+  await bad([{ kind: 'plain', variantId: '41000000001', quantity: 1, bundleId: 'a' }], /bundleId belongs only/); await bad([line({ bundleId: 'a' })], /bundleId belongs only/);
+  await bad([hb({ forBuild: 'B-1' })], /forBuild belongs only/);
+  assert.equal((await save(h, cart({ lines: [{ kind: 'plain', variantId: '41000000001', quantity: 1 }] }))).code, 200, 'plain still works');
+  const many = Array.from({ length: 61 }, (_, i) => hb({ variantId: String(41000000100 + i) })); assert.equal((await save(h, cart({ lines: many }))).code, 400, 'line cap unchanged');
+});
+test('hub_bundle: a cart stored before this change opens as stored', async () => {
+  const redis = fakeRedis(); const g = C.createGetHandler({ redis });
+  const old = { v: 1, cart: { v: 1, builds: [], lines: [{ kind: 'plain', variantId: '41000000001', quantity: 1 }, { kind: 'plain', variantId: '41000000002', quantity: 1 }] }, meta: {} };
+  redis.store.set('shared_cart:ABCDEFGH24', JSON.stringify(old));
+  const back = await open(g, 'ABCDEFGH24', LIVE); assert.equal(back.code, 200); assert.deepEqual(back.body, old.cart);
 });
