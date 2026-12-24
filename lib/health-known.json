@@ -654,6 +654,54 @@
       "title": "BOX One Harmonic 10mm Rear Hub 28h",
       "status": "DRAFT",
       "note": "known draft or hidden (Dec 24)"
+    },
+    {
+      "id": "15584127385907",
+      "title": "Sapim Brass Nipples - Hex Polyax HBT Coated Standard",
+      "status": "DRAFT",
+      "note": "new Sapim nipple draft (Dec 24)"
+    },
+    {
+      "id": "15584127484211",
+      "title": "Sapim Aluminum Nipples - Polyax Standard",
+      "status": "DRAFT",
+      "note": "new Sapim nipple draft (Dec 24)"
+    },
+    {
+      "id": "15584127549747",
+      "title": "Sapim Aluminum Nipples - Hex Polyax Secure Lock",
+      "status": "DRAFT",
+      "note": "new Sapim nipple draft (Dec 24)"
+    },
+    {
+      "id": "15584127615283",
+      "title": "Sapim Brass Nipples - Polyax Secure Lock",
+      "status": "DRAFT",
+      "note": "new Sapim nipple draft (Dec 24)"
+    },
+    {
+      "id": "15584127648051",
+      "title": "Sapim Brass Nipples - Polyax Standard",
+      "status": "DRAFT",
+      "note": "new Sapim nipple draft (Dec 24)"
+    },
+    {
+      "id": "15584127713587",
+      "title": "Sapim Brass Nipples - Hex Polyax Secure Lock",
+      "status": "DRAFT",
+      "note": "new Sapim nipple draft (Dec 24)"
+    },
+    {
+      "id": "15584127746355",
+      "title": "Sapim Brass Nipples - Double Square Polyax Secure Lock",
+      "status": "DRAFT",
+      "note": "new Sapim nipple draft (Dec 24)"
+    },
+    {
+      "id": "15584127779123",
+      "title": "Sapim Brass Nipples - Double Square Polyax Standard",
+      "status": "DRAFT",
+      "note": "new Sapim nipple draft (Dec 24)"
     }
   ],
   "knownPlaceholders": [
@@ -779,5 +827,6 @@
       "title": "Reserve 99 700c Turbulent Aero Carbon Rim",
       "note": "no valve long enough, Jerry accepts"
     }
-  ]
+  ],
+  "berdNippleRuleLive": false
 }
