@@ -131,3 +131,14 @@ test('rims: the three known Reserve Turbulent Aero rims go quiet, a new orphan r
   const res = HC.valveChecks([v], [rim(9716654309683, 'Reserve 88', 88), rim(9716654375219, 'Reserve 77', 77), rim(9809505878323, 'Reserve 99', 99), rim(7, 'New Deep Rim', 80)]).find((x) => x.id === 'rim_orphan');
   assert.strictEqual(res.count, 1); assert.match(res.lines[0], /New Deep Rim/); assert.match(res.intro, /3 known rims/);
 });
+
+test('spacing table (committed copy, road boost): 12x110mm front is Gravel/Road only, 12x148mm (Boost) rear is in Gravel/Road', () => {
+  const T = require('../lib/step2-spacings.json');
+  assert.deepStrictEqual(T.mtb.front, ['15x100mm', '15x110mm', '20x110mm (Boost)', '20x110mm (Non-Boost)']);
+  assert.deepStrictEqual(T.gravelroad.rear, ['10x120mm Bolt-On', '10x130mm QR', '10x135mm Bolt-On', '10x135mm QR', '12x135mm', '12x142mm', '12x148mm (Boost)']);
+  const front = hub(1, 'Road Front', ['style:mtb'], [variant(1, 'a', { wheel_spec_hub_spacing: '12x110mm', wheel_spec_position: 'Front' })]);
+  const rear = hub(2, 'Mtn Rear', ['style:gravelroad'], [variant(2, 'a', { wheel_spec_hub_spacing: '12x148mm (Boost)', wheel_spec_position: 'Rear' })]);
+  const okFront = hub(3, 'Road Front OK', ['style:gravelroad'], [variant(3, 'a', { wheel_spec_hub_spacing: '12x110mm', wheel_spec_position: 'Front' })]);
+  const [a, b] = HC.spacingChecks([front, rear, okFront], T);
+  assert.strictEqual(a.count, 0); assert.strictEqual(b.count, 1); assert.match(b.lines[0], /Road Front/);
+});
