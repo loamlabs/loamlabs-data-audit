@@ -762,5 +762,22 @@
       ],
       "note": "BMX hub placeholder values (Dec 24)"
     }
+  ],
+  "knownOrphanRims": [
+    {
+      "id": "9716654309683",
+      "title": "Reserve 88 700c Turbulent Aero Carbon Rim",
+      "note": "no valve long enough, Jerry accepts"
+    },
+    {
+      "id": "9716654375219",
+      "title": "Reserve 77 700c Turbulent Aero Carbon Rim",
+      "note": "no valve long enough, Jerry accepts"
+    },
+    {
+      "id": "9809505878323",
+      "title": "Reserve 99 700c Turbulent Aero Carbon Rim",
+      "note": "no valve long enough, Jerry accepts"
+    }
   ]
-}
+}

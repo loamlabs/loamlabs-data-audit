@@ -73,13 +73,16 @@ test('targets: bad JSON is reported, not thrown', () => {
   assert.strictEqual(HC.targetChecks([h], new Map())[0].count, 1);
 });
 
-test('freehub bodies and kits: only the fields the builder reads', () => {
-  const fh = product(1, 'Some Freehub', ['component:freehub'], { pairing_key: 'k' }, [variant(1, 'XD', {}), variant(2, 'HG', { weight_g: 5 })]);
-  const kit = product(2, 'Some Kit', ['component:hub-kit'], { lead_time_days: 3 }, [variant(3, 'a', { weight_g: 4 })]);
+test('freehub bodies need only a lead time; kits only a weight; no pairing key, model or body weight asked for', () => {
+  const fh = product(1, 'Some Freehub', ['component:freehub'], {}, [variant(1, 'XD', {}), variant(2, 'HG', {})]);
+  const kit = product(2, 'Some Kit', ['component:hub-kit'], {}, [variant(3, 'a', {})]);
+  const kitOk = product(4, 'Kit Ok', ['component:hub-kit'], {}, [variant(5, 'a', { weight_g: 4 })]);
+  const fhOk = product(5, 'Freehub Ok', ['component:freehub'], { lead_time_days: 3 }, [variant(6, 'a', {})]);
   const draft = product(3, 'Draft Freehub', ['component:freehub'], {}, [variant(4, 'a', {})], { status: 'DRAFT' });
-  const r = HC.partChecks([fh, kit, draft])[0];
-  assert.strictEqual(r.count, 1);
-  assert.match(r.lines[0], /wheel_spec_model/); assert.match(r.lines[0], /weight_g` on 1 of 2/);
+  const r = HC.partChecks([fh, kit, kitOk, fhOk, draft])[0];
+  assert.strictEqual(r.count, 2);
+  assert.match(r.lines[0], /lead_time_days/); assert.doesNotMatch(r.lines[0], /pairing_key|wheel_spec_model|weight_g/);
+  assert.match(r.lines[1], /weight_g` on 1 of 1/); assert.doesNotMatch(r.lines[1], /lead_time_days/);
 });
 
 test('hub style: flagged only when neither a style tag nor any variant style exists; System hubs are left out', () => {
@@ -115,4 +118,16 @@ test('runNewChecks and the email block: counts add up, quiet checks print nothin
   const html = HC.renderChecksSection(res, { note: 'Step 2 spacing table: live theme.' });
   assert.match(html, /Rims with no depth \(1\) - RED/); assert.match(html, /<strong>No Depth Rim<\/strong>/); assert.ok(!/Valve stems/.test(html));
   assert.strictEqual(HC.renderChecksSection([], {}), '');
+});
+
+test('valve weight: yellow, counts variants with no weight on the variant or the product', () => {
+  const v = valve([variant(11, 'Black / 50mm', { weight_g: 9 }), variant(12, 'Black / 60mm', {})]);
+  const r = HC.valveChecks([v], []).find((x) => x.id === 'valve_weight');
+  assert.strictEqual(r.level, 'yellow'); assert.strictEqual(r.count, 1);
+});
+
+test('rims: the three known Reserve Turbulent Aero rims go quiet, a new orphan rim still shows', () => {
+  const v = valve([variant(11, 'Black / 50mm', { valve_min_rim_depth_mm: 14, valve_max_rim_depth_mm: 32 })]);
+  const res = HC.valveChecks([v], [rim(9716654309683, 'Reserve 88', 88), rim(9716654375219, 'Reserve 77', 77), rim(9809505878323, 'Reserve 99', 99), rim(7, 'New Deep Rim', 80)]).find((x) => x.id === 'rim_orphan');
+  assert.strictEqual(res.count, 1); assert.match(res.lines[0], /New Deep Rim/); assert.match(res.intro, /3 known rims/);
 });
