@@ -73,3 +73,11 @@ test('the 8 new drafts are on the known-drafts list', () => {
   const known = HC.knownDraftIds();
   for (const id of ids) assert.ok(known.has(id));
 });
+
+test('title check: SL or Secure Lock means locking, Standard means standard, SL inside a word does not count', () => {
+  assert.strictEqual(NC.titleLock('Sapim Aluminum Nipples - SL (Secure Lock)'), 'locking');
+  assert.strictEqual(NC.titleLock('Sapim Brass Nipples - SL'), 'locking');
+  assert.strictEqual(NC.titleLock('Sapim Brass Nipples - Standard'), 'standard');
+  assert.strictEqual(NC.titleLock('Sapim Slotted Nipples'), null);
+  assert.strictEqual(NC.titleLock('Sapim Brass Nipples - SL Standard'), null);
+});
