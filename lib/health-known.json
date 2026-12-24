@@ -1,0 +1,783 @@
+{
+  "_help": "Edit by hand. knownDrafts: products that are drafts or hidden on purpose (one entry per product id; the email says N known drafts and lists only a NEW unpublished product). knownPlaceholders: products whose listed fields are placeholders on purpose (only those fields are quieted; any other missing field still shows). Remove an entry when the product is finished.",
+  "knownDrafts": [
+    {
+      "id": "8480416825651",
+      "title": "HED Belgium R Alloy Rim",
+      "status": "DRAFT",
+      "note": "known draft or hidden (Dec 24)"
+    },
+    {
+      "id": "8480418234675",
+      "title": "HED Belgium G Alloy Rim",
+      "status": "DRAFT",
+      "note": "known draft or hidden (Dec 24)"
+    },
+    {
+      "id": "9082183516467",
+      "title": "Project321 G3 Rear Hub - 6-Lock",
+      "status": "DRAFT",
+      "note": "known draft or hidden (Dec 24)"
+    },
+    {
+      "id": "9747941032243",
+      "title": "Project321 G3 Front Hub - 6-Lock",
+      "status": "DRAFT",
+      "note": "known draft or hidden (Dec 24)"
+    },
+    {
+      "id": "9747994968371",
+      "title": "Project321 G3 6-Lock Boost Front Hub - 20x110mm",
+      "status": "DRAFT",
+      "note": "known draft or hidden (Dec 24)"
+    },
+    {
+      "id": "9783068983603",
+      "title": "e*thirteen Sylvan Race All Mountain Carbon Rim",
+      "status": "DRAFT",
+      "note": "known draft or hidden (Dec 24)"
+    },
+    {
+      "id": "9783077306675",
+      "title": "e*thirteen Optimus Race Trail Carbon Rim",
+      "status": "DRAFT",
+      "note": "known draft or hidden (Dec 24)"
+    },
+    {
+      "id": "9783115383091",
+      "title": "Project321 G3 6-Lock Superboost Rear Hub - 12x157mm",
+      "status": "DRAFT",
+      "note": "known draft or hidden (Dec 24)"
+    },
+    {
+      "id": "9783309467955",
+      "title": "e*thirteen Sidekick GR Rear Hub - 6-Bolt - 12x157mm Superboost",
+      "status": "DRAFT",
+      "note": "known draft or hidden (Dec 24)"
+    },
+    {
+      "id": "9783315366195",
+      "title": "e*thirteen Sidekick Pro Front Hub - 6-Bolt - 20x110mm Boost",
+      "status": "DRAFT",
+      "note": "known draft or hidden (Dec 24)"
+    },
+    {
+      "id": "9784061722931",
+      "title": "DT Swiss 240 Classic Flange Boost Front Hub - 6-Bolt - 20x110mm 2020+",
+      "status": "DRAFT",
+      "note": "known draft or hidden (Dec 24)"
+    },
+    {
+      "id": "9784099930419",
+      "title": "DT Swiss 240 DEG Classic Flange Superboost Rear Hub - 6-Bolt - 12x157mm",
+      "status": "DRAFT",
+      "note": "known draft or hidden (Dec 24)"
+    },
+    {
+      "id": "9784102355251",
+      "title": "DT Swiss 240 Classic Flange Front Hub - Centerlock - 15x110mm 2020+",
+      "status": "DRAFT",
+      "note": "known draft or hidden (Dec 24)"
+    },
+    {
+      "id": "9784120672563",
+      "title": "DT Swiss 350 Classic Flange Boost Front Hub - 6-Bolt - 20x110mm 2021+",
+      "status": "DRAFT",
+      "note": "known draft or hidden (Dec 24)"
+    },
+    {
+      "id": "9784151245107",
+      "title": "DT Swiss 240 SP Front Hub - Centerlock - 12x100mm",
+      "status": "DRAFT",
+      "note": "known draft or hidden (Dec 24)"
+    },
+    {
+      "id": "9789411492147",
+      "title": "DT Swiss 240 EXP SP Rear Hub - Centerlock - 12x142mm",
+      "status": "DRAFT",
+      "note": "known draft or hidden (Dec 24)"
+    },
+    {
+      "id": "9789417095475",
+      "title": "DT Swiss 240 EXP Classic Flange Rear Hub - Centerlock - 12x142mm",
+      "status": "DRAFT",
+      "note": "known draft or hidden (Dec 24)"
+    },
+    {
+      "id": "9789421519155",
+      "title": "DT Swiss 350 SP Front Hub - Centerlock - 12x100mm 2021+",
+      "status": "DRAFT",
+      "note": "known draft or hidden (Dec 24)"
+    },
+    {
+      "id": "9789423452467",
+      "title": "DT Swiss 350 SP Rear Hub - Centerlock - 12x142mm 2021+",
+      "status": "DRAFT",
+      "note": "known draft or hidden (Dec 24)"
+    },
+    {
+      "id": "9789425156403",
+      "title": "DT Swiss 350 Classic Flange Rear Hub - Centerlock - 12x142mm 2021+",
+      "status": "DRAFT",
+      "note": "known draft or hidden (Dec 24)"
+    },
+    {
+      "id": "9789773349171",
+      "title": "Industry Nine Hydra2 Rear Hub - 6-Bolt - 12x150mm",
+      "status": "DRAFT",
+      "note": "known draft or hidden (Dec 24)"
+    },
+    {
+      "id": "9789777445171",
+      "title": "Industry Nine Hydra2 Superboost Rear Hub - 6-Bolt - 12x157mm",
+      "status": "DRAFT",
+      "note": "known draft or hidden (Dec 24)"
+    },
+    {
+      "id": "9789800775987",
+      "title": "Industry Nine Hydra2 Boost Front Hub - 6-Bolt - 20x110mm",
+      "status": "DRAFT",
+      "note": "known draft or hidden (Dec 24)"
+    },
+    {
+      "id": "9789823418675",
+      "title": "Industry Nine Hydra2 Rear Hub - Centerlock - 12x150mm",
+      "status": "DRAFT",
+      "note": "known draft or hidden (Dec 24)"
+    },
+    {
+      "id": "9789827055923",
+      "title": "Industry Nine Hydra2 Superboost Rear Hub - Centerlock - 12x157mm",
+      "status": "DRAFT",
+      "note": "known draft or hidden (Dec 24)"
+    },
+    {
+      "id": "9789838524723",
+      "title": "Industry Nine Solix Front Hub - Centerlock - 15x110mm",
+      "status": "DRAFT",
+      "note": "known draft or hidden (Dec 24)"
+    },
+    {
+      "id": "9789848486195",
+      "title": "Industry Nine Solix Rear Hub - Centerlock - 12x148mm",
+      "status": "DRAFT",
+      "note": "known draft or hidden (Dec 24)"
+    },
+    {
+      "id": "9789850943795",
+      "title": "DT Swiss 350 DEG Classic Flange Rear Hub - 6-Bolt - 12x157mm",
+      "status": "DRAFT",
+      "note": "known draft or hidden (Dec 24)"
+    },
+    {
+      "id": "9789851500851",
+      "title": "DT Swiss 350 Classic Flange Rear Hub - 6-Bolt - 12x157mm 2021+",
+      "status": "DRAFT",
+      "note": "known draft or hidden (Dec 24)"
+    },
+    {
+      "id": "9789880434995",
+      "title": "Tairin S1 Superboost Rear Hub - 6-Bolt - 12x157mm (148mm w/SB kit)",
+      "status": "DRAFT",
+      "note": "known draft or hidden (Dec 24)"
+    },
+    {
+      "id": "9789889478963",
+      "title": "Tairin S1 Rear Hub - 6-Bolt - 12x142mm",
+      "status": "DRAFT",
+      "note": "known draft or hidden (Dec 24)"
+    },
+    {
+      "id": "9789891150131",
+      "title": "Tairin R1 Superboost Rear Hub - 6-Bolt - 12x157mm (148mm w/SB kit)",
+      "status": "DRAFT",
+      "note": "known draft or hidden (Dec 24)"
+    },
+    {
+      "id": "9789894164787",
+      "title": "Tairin R1 Rear Hub - 6-Bolt - 12x148mm",
+      "status": "DRAFT",
+      "note": "known draft or hidden (Dec 24)"
+    },
+    {
+      "id": "9789895344435",
+      "title": "Tairin R1 Rear Hub - 6-Bolt - 12x142mm",
+      "status": "DRAFT",
+      "note": "known draft or hidden (Dec 24)"
+    },
+    {
+      "id": "9789896982835",
+      "title": "Tairin Shogun/Zen Front Hub - 6-Bolt - 20x110mm",
+      "status": "DRAFT",
+      "note": "known draft or hidden (Dec 24)"
+    },
+    {
+      "id": "9789897408819",
+      "title": "Tairin Shogun/Zen Front Hub - 6-Bolt - 12x100mm",
+      "status": "DRAFT",
+      "note": "known draft or hidden (Dec 24)"
+    },
+    {
+      "id": "9789906125107",
+      "title": "Tairin Silent Shogun Superboost Rear Hub - 6-Bolt - 12x157mm (148mm w/SB kit)",
+      "status": "DRAFT",
+      "note": "known draft or hidden (Dec 24)"
+    },
+    {
+      "id": "9790517772595",
+      "title": "Tairin Silent Shogun Rear Hub - 6-Bolt - 12x150mm (148mm w/DH kit)",
+      "status": "DRAFT",
+      "note": "known draft or hidden (Dec 24)"
+    },
+    {
+      "id": "9790521442611",
+      "title": "Tairin Shogun Rear Hub - 6-Bolt - 12x148mm",
+      "status": "DRAFT",
+      "note": "known draft or hidden (Dec 24)"
+    },
+    {
+      "id": "9790521868595",
+      "title": "Tairin Shogun Superboost Rear Hub - 6-Bolt - 12x157mm (148mm w/SB kit)",
+      "status": "DRAFT",
+      "note": "known draft or hidden (Dec 24)"
+    },
+    {
+      "id": "9790524457267",
+      "title": "Tairin Shogun Rear Hub - 6-Bolt - 12x142mm",
+      "status": "DRAFT",
+      "note": "known draft or hidden (Dec 24)"
+    },
+    {
+      "id": "9790524817715",
+      "title": "Tairin Silent Shogun Rear Hub - 6-Bolt - 12x142mm",
+      "status": "DRAFT",
+      "note": "known draft or hidden (Dec 24)"
+    },
+    {
+      "id": "9790696128819",
+      "title": "Onyx Vesper Hook Flange Boost Front Hub - Centerlock - 20x110mm",
+      "status": "DRAFT",
+      "note": "known draft or hidden (Dec 24)"
+    },
+    {
+      "id": "9790705631539",
+      "title": "Onyx Vesper Hook Flange Rear Hub - Centerlock - 12x150mm",
+      "status": "DRAFT",
+      "note": "known draft or hidden (Dec 24)"
+    },
+    {
+      "id": "9790717264179",
+      "title": "Onyx Vesper Hook Flange Rear Hub - Centerlock - 12x157mm",
+      "status": "DRAFT",
+      "note": "known draft or hidden (Dec 24)"
+    },
+    {
+      "id": "9792769524019",
+      "title": "Onyx Vesper Front Hub - Centerlock - 12x100mm",
+      "status": "DRAFT",
+      "note": "known draft or hidden (Dec 24)"
+    },
+    {
+      "id": "9792786792755",
+      "title": "Onyx Vesper Boost Front Hub - Centerlock - 20x110mm",
+      "status": "DRAFT",
+      "note": "known draft or hidden (Dec 24)"
+    },
+    {
+      "id": "9792791675187",
+      "title": "Onyx Vesper Rear Hub - Centerlock - 12x150mm",
+      "status": "DRAFT",
+      "note": "known draft or hidden (Dec 24)"
+    },
+    {
+      "id": "9792809926963",
+      "title": "Onyx Vesper Rear Hub - Centerlock - 12x148mm",
+      "status": "DRAFT",
+      "note": "known draft or hidden (Dec 24)"
+    },
+    {
+      "id": "9792812417331",
+      "title": "Onyx Vesper Rear Hub - Centerlock - 12x142mm",
+      "status": "DRAFT",
+      "note": "known draft or hidden (Dec 24)"
+    },
+    {
+      "id": "9794307293491",
+      "title": "Onyx Vesper Boost Front Hub - 6-Bolt - 20x110mm",
+      "status": "DRAFT",
+      "note": "known draft or hidden (Dec 24)"
+    },
+    {
+      "id": "9794307719475",
+      "title": "Onyx Vesper Front Hub - 6-Bolt - 15x110mm",
+      "status": "DRAFT",
+      "note": "known draft or hidden (Dec 24)"
+    },
+    {
+      "id": "9794307883315",
+      "title": "Onyx Vesper Rear Hub - 6-Bolt - 12x150mm",
+      "status": "DRAFT",
+      "note": "known draft or hidden (Dec 24)"
+    },
+    {
+      "id": "9794308866355",
+      "title": "Onyx Vesper Rear Hub - 6-Bolt - 12x157mm",
+      "status": "DRAFT",
+      "note": "known draft or hidden (Dec 24)"
+    },
+    {
+      "id": "9794309947699",
+      "title": "Onyx Vesper Rear Hub - 6-Bolt - 12x148mm",
+      "status": "DRAFT",
+      "note": "known draft or hidden (Dec 24)"
+    },
+    {
+      "id": "9795456008499",
+      "title": "DT Swiss 350 Classic Flange Front Hub - Centerlock - 12x100mm",
+      "status": "DRAFT",
+      "note": "known draft or hidden (Dec 24)"
+    },
+    {
+      "id": "9796495671603",
+      "title": "Onyx Classic Front Hub - 6-Bolt - 12x100mm",
+      "status": "DRAFT",
+      "note": "known draft or hidden (Dec 24)"
+    },
+    {
+      "id": "9796496556339",
+      "title": "Onyx Classic Boost Front Hub - 6-Bolt - 20x110mm",
+      "status": "DRAFT",
+      "note": "known draft or hidden (Dec 24)"
+    },
+    {
+      "id": "9796498915635",
+      "title": "Onyx Classic Rear Hub - 6-Bolt - 12x150mm",
+      "status": "DRAFT",
+      "note": "known draft or hidden (Dec 24)"
+    },
+    {
+      "id": "9796501012787",
+      "title": "Onyx Classic Rear Hub - 6-Bolt - 12x157mm",
+      "status": "DRAFT",
+      "note": "known draft or hidden (Dec 24)"
+    },
+    {
+      "id": "9796505403699",
+      "title": "Onyx Classic Rear Hub - 6-Bolt - 12x142mm",
+      "status": "DRAFT",
+      "note": "known draft or hidden (Dec 24)"
+    },
+    {
+      "id": "9796532797747",
+      "title": "Onyx Classic Front Hub - Centerlock - 12x100mm",
+      "status": "DRAFT",
+      "note": "known draft or hidden (Dec 24)"
+    },
+    {
+      "id": "9796533944627",
+      "title": "Onyx Classic Front Hub - Centerlock - 15x110mm",
+      "status": "DRAFT",
+      "note": "known draft or hidden (Dec 24)"
+    },
+    {
+      "id": "9796536566067",
+      "title": "Onyx Classic Rear Hub - Centerlock - 12x157mm",
+      "status": "DRAFT",
+      "note": "known draft or hidden (Dec 24)"
+    },
+    {
+      "id": "9796538892595",
+      "title": "Onyx Classic Rear Hub - Centerlock - 12x148mm",
+      "status": "DRAFT",
+      "note": "known draft or hidden (Dec 24)"
+    },
+    {
+      "id": "9796539679027",
+      "title": "Onyx Classic Rear Hub - Centerlock - 12x142mm",
+      "status": "DRAFT",
+      "note": "known draft or hidden (Dec 24)"
+    },
+    {
+      "id": "9796801626419",
+      "title": "Onyx Helix Front Hub - Centerlock - 15x110mm",
+      "status": "DRAFT",
+      "note": "known draft or hidden (Dec 24)"
+    },
+    {
+      "id": "9796804149555",
+      "title": "Onyx Helix Boost Front Hub - 6-Bolt - 20x110mm",
+      "status": "DRAFT",
+      "note": "known draft or hidden (Dec 24)"
+    },
+    {
+      "id": "9838368522547",
+      "title": "Berd Talon Front Hub - Centerlock - 12x100mm",
+      "status": "DRAFT",
+      "note": "known draft or hidden (Dec 24)"
+    },
+    {
+      "id": "10101760950579",
+      "title": "Tairin S1 Hook Flange Rear Hub - 6-Bolt - 12x157mm (148mm w/SB kit)",
+      "status": "DRAFT",
+      "note": "known draft or hidden (Dec 24)"
+    },
+    {
+      "id": "10103002235187",
+      "title": "Tairin S1 Rear Hub - 6-Bolt - 12x150mm (148mm w/DH kit)",
+      "status": "DRAFT",
+      "note": "known draft or hidden (Dec 24)"
+    },
+    {
+      "id": "10103003119923",
+      "title": "Tairin S1 Hook Flange Rear Hub - 6-Bolt - 12x150mm (148mm w/DH kit)",
+      "status": "DRAFT",
+      "note": "known draft or hidden (Dec 24)"
+    },
+    {
+      "id": "10110216405299",
+      "title": "ERASE V2 MTB Superboost Rear Hub - 6-Bolt - 12x157mm",
+      "status": "ARCHIVED",
+      "note": "known draft or hidden (Dec 24)"
+    },
+    {
+      "id": "10110233313587",
+      "title": "ERASE V2 MTB Superboost Rear Hub - Centerlock - 12x157mm",
+      "status": "ARCHIVED",
+      "note": "known draft or hidden (Dec 24)"
+    },
+    {
+      "id": "10114332524851",
+      "title": "Hope Pro5 Hook Flange Front Hub - Centerlock - 15x110mm",
+      "status": "DRAFT",
+      "note": "known draft or hidden (Dec 24)"
+    },
+    {
+      "id": "10114338095411",
+      "title": "Hope Pro5 Hook Flange Rear Hub - Centerlock - 12x148mm",
+      "status": "DRAFT",
+      "note": "known draft or hidden (Dec 24)"
+    },
+    {
+      "id": "10121126740275",
+      "title": "Tairin S1 Superboost Rear Hub - 6-Bolt - 12x157mm",
+      "status": "DRAFT",
+      "note": "known draft or hidden (Dec 24)"
+    },
+    {
+      "id": "10121292546355",
+      "title": "Tairin R1 Superboost Rear Hub - 6-Bolt - 12x157mm",
+      "status": "DRAFT",
+      "note": "known draft or hidden (Dec 24)"
+    },
+    {
+      "id": "10158690566451",
+      "title": "e*thirteen Sidekick Front Hub - 6-Bolt - 20x110mm Boost",
+      "status": "DRAFT",
+      "note": "known draft or hidden (Dec 24)"
+    },
+    {
+      "id": "10158698758451",
+      "title": "e*thirteen Sidekick Rear Hub - 6-Bolt - 12x157mm Superboost",
+      "status": "DRAFT",
+      "note": "known draft or hidden (Dec 24)"
+    },
+    {
+      "id": "10324951269683",
+      "title": "e*thirteen Sidekick GR Rear Hub - 6-Bolt - 12x148mm DH - DM 7spd Cassette",
+      "status": "DRAFT",
+      "note": "known draft or hidden (Dec 24)"
+    },
+    {
+      "id": "10331454144819",
+      "title": "e*thirteen Sidekick Pro Rear Hub - 6-Bolt - 12x157mm Superboost",
+      "status": "DRAFT",
+      "note": "known draft or hidden (Dec 24)"
+    },
+    {
+      "id": "15472282075443",
+      "title": "Project321 G3 6-Bolt Boost Front Hub - 20x110mm",
+      "status": "DRAFT",
+      "note": "known draft or hidden (Dec 24)"
+    },
+    {
+      "id": "15472282206515",
+      "title": "Project321 G3 6-Bolt Superboost Rear Hub - 12x157mm",
+      "status": "DRAFT",
+      "note": "known draft or hidden (Dec 24)"
+    },
+    {
+      "id": "15472282534195",
+      "title": "Project321 G3 Centerlock Superboost Rear Hub - 12x157mm",
+      "status": "DRAFT",
+      "note": "known draft or hidden (Dec 24)"
+    },
+    {
+      "id": "15472282829107",
+      "title": "Project321 G3Ti 6-Bolt Superboost Rear Hub - 12x157mm",
+      "status": "DRAFT",
+      "note": "known draft or hidden (Dec 24)"
+    },
+    {
+      "id": "15472283124019",
+      "title": "Project321 G3Ti Centerlock Superboost Rear Hub - 12x157mm",
+      "status": "DRAFT",
+      "note": "known draft or hidden (Dec 24)"
+    },
+    {
+      "id": "15480895078707",
+      "title": "Phil Wood Front Hub - Centerlock - 9x100mm QR",
+      "status": "DRAFT",
+      "note": "known draft or hidden (Dec 24)"
+    },
+    {
+      "id": "15480895111475",
+      "title": "Phil Wood Front Hub - Centerlock - 15x100mm",
+      "status": "DRAFT",
+      "note": "known draft or hidden (Dec 24)"
+    },
+    {
+      "id": "15480895439155",
+      "title": "Phil Wood Classic Rear Hub - Centerlock",
+      "status": "DRAFT",
+      "note": "known draft or hidden (Dec 24)"
+    },
+    {
+      "id": "15480895471923",
+      "title": "Phil Wood Pro Rear Hub - Centerlock - 10x135mm QR",
+      "status": "DRAFT",
+      "note": "known draft or hidden (Dec 24)"
+    },
+    {
+      "id": "15488819364147",
+      "title": "Spank Wing 22 Alloy Rim",
+      "status": "DRAFT",
+      "note": "known draft or hidden (Dec 24)"
+    },
+    {
+      "id": "15488824410419",
+      "title": "Spank Flare 24 OC Vibrocore Alloy Rim",
+      "status": "DRAFT",
+      "note": "known draft or hidden (Dec 24)"
+    },
+    {
+      "id": "15488843153715",
+      "title": "Spank HEX Rear Hub - 6-Bolt - 12x150 R150/157",
+      "status": "DRAFT",
+      "note": "known draft or hidden (Dec 24)"
+    },
+    {
+      "id": "15488843776307",
+      "title": "Spank HEX Rear Hub - 6-Bolt - 12x142 R135/142",
+      "status": "DRAFT",
+      "note": "known draft or hidden (Dec 24)"
+    },
+    {
+      "id": "15488844235059",
+      "title": "Spank HEX Front Hub - 6-Bolt - 20x110",
+      "status": "DRAFT",
+      "note": "known draft or hidden (Dec 24)"
+    },
+    {
+      "id": "15488844693811",
+      "title": "Spank HEX Straight Pull Front Hub - 6-Bolt",
+      "status": "DRAFT",
+      "note": "known draft or hidden (Dec 24)"
+    },
+    {
+      "id": "15488845316403",
+      "title": "Spank HEX Straight Pull Rear Hub - 6-Bolt",
+      "status": "DRAFT",
+      "note": "known draft or hidden (Dec 24)"
+    },
+    {
+      "id": "15508847460659",
+      "title": "Astral Jester Alloy Rim",
+      "status": "DRAFT",
+      "note": "known draft or hidden (Dec 24)"
+    },
+    {
+      "id": "15508847657267",
+      "title": "WTB KOM Light i76 Alloy Rim",
+      "status": "DRAFT",
+      "note": "known draft or hidden (Dec 24)"
+    },
+    {
+      "id": "15508946649395",
+      "title": "SunRingle Envy Rear Pinned + ABT Alloy Rim (Rim Brake)",
+      "status": "DRAFT",
+      "note": "known draft or hidden (Dec 24)"
+    },
+    {
+      "id": "15509195325747",
+      "title": "Spank SPOON 28 Alloy Rim",
+      "status": "DRAFT",
+      "note": "known draft or hidden (Dec 24)"
+    },
+    {
+      "id": "15523147481395",
+      "title": "BOX Three Pro 10mm Rear Hub 36h with 16T",
+      "status": "DRAFT",
+      "note": "known draft or hidden (Dec 24)"
+    },
+    {
+      "id": "15523147546931",
+      "title": "BOX Three Pro 10mm Rear Hub 36h with 16T - 6-Bolt",
+      "status": "DRAFT",
+      "note": "known draft or hidden (Dec 24)"
+    },
+    {
+      "id": "15523147743539",
+      "title": "BOX Hex Lab Carbon BMX Rim 20\" x 1-1/8\" (451mm) 28h",
+      "status": "DRAFT",
+      "note": "known draft or hidden (Dec 24)"
+    },
+    {
+      "id": "15559619805491",
+      "title": "BOX One Quantum 20mm Front Hub 36h",
+      "status": "DRAFT",
+      "note": "known draft or hidden (Dec 24)"
+    },
+    {
+      "id": "15559619838259",
+      "title": "BOX One Quantum Rear Hub 36h (10/15/20mm)",
+      "status": "DRAFT",
+      "note": "known draft or hidden (Dec 24)"
+    },
+    {
+      "id": "15559619936563",
+      "title": "BOX One Harmonic 10mm Front Hub 28h",
+      "status": "DRAFT",
+      "note": "known draft or hidden (Dec 24)"
+    },
+    {
+      "id": "15559620002099",
+      "title": "BOX One Harmonic 10mm Rear Hub 28h",
+      "status": "DRAFT",
+      "note": "known draft or hidden (Dec 24)"
+    }
+  ],
+  "knownPlaceholders": [
+    {
+      "id": "15508947894579",
+      "title": "Chris King BMX Rear Hub - 6-Bolt",
+      "fields": [
+        "weight_g",
+        "freehub_variant_map"
+      ],
+      "note": "BMX hub placeholder values (Dec 24)"
+    },
+    {
+      "id": "15508948025651",
+      "title": "Chris King BMX Front Hub",
+      "fields": [
+        "weight_g"
+      ],
+      "note": "BMX hub placeholder values (Dec 24)"
+    },
+    {
+      "id": "15559619608883",
+      "title": "BOX One Stealth Expert 10mm Front Hub 28h",
+      "fields": [
+        "weight_g",
+        "hub_spoke_hole_diameter"
+      ],
+      "note": "BMX hub placeholder values (Dec 24)"
+    },
+    {
+      "id": "15559619707187",
+      "title": "BOX One Stealth Expert 10mm Rear Hub 28h",
+      "fields": [
+        "weight_g",
+        "freehub_variant_map",
+        "hub_spoke_hole_diameter"
+      ],
+      "note": "BMX hub placeholder values (Dec 24)"
+    },
+    {
+      "id": "15559620034867",
+      "title": "BOX Two 20mm Rear Hub 36h",
+      "fields": [
+        "weight_g",
+        "freehub_variant_map",
+        "hub_spoke_hole_diameter"
+      ],
+      "note": "BMX hub placeholder values (Dec 24)"
+    },
+    {
+      "id": "15523147612467",
+      "title": "BOX Three Expert 10mm Rear Hub 28h",
+      "fields": [
+        "freehub_variant_map",
+        "hub_spoke_hole_diameter"
+      ],
+      "note": "BMX hub placeholder values (Dec 24)"
+    },
+    {
+      "id": "15523147645235",
+      "title": "BOX Three Expert 10mm Rear Hub 28h - 6-Bolt",
+      "fields": [
+        "freehub_variant_map",
+        "hub_spoke_hole_diameter"
+      ],
+      "note": "BMX hub placeholder values (Dec 24)"
+    },
+    {
+      "id": "15523147710771",
+      "title": "BOX One Stealth Pro Rear Hub 36h (10/15/20mm) - 6-Bolt",
+      "fields": [
+        "freehub_variant_map",
+        "hub_spoke_hole_diameter"
+      ],
+      "note": "BMX hub placeholder values (Dec 24)"
+    },
+    {
+      "id": "15523147415859",
+      "title": "BOX Two 20mm Front Hub 36h",
+      "fields": [
+        "hub_spoke_hole_diameter"
+      ],
+      "note": "BMX hub placeholder values (Dec 24)"
+    },
+    {
+      "id": "15523147514163",
+      "title": "BOX Three Pro 10mm Front Hub 36h",
+      "fields": [
+        "hub_spoke_hole_diameter"
+      ],
+      "note": "BMX hub placeholder values (Dec 24)"
+    },
+    {
+      "id": "15523147579699",
+      "title": "BOX Three Expert 10mm Front Hub 28h",
+      "fields": [
+        "hub_spoke_hole_diameter"
+      ],
+      "note": "BMX hub placeholder values (Dec 24)"
+    },
+    {
+      "id": "15523147678003",
+      "title": "BOX One Stealth Pro Oversized 20mm Front Hub 36h",
+      "fields": [
+        "hub_spoke_hole_diameter"
+      ],
+      "note": "BMX hub placeholder values (Dec 24)"
+    }
+  ],
+  "knownOrphanRims": [
+    {
+      "id": "9716654309683",
+      "title": "Reserve 88 700c Turbulent Aero Carbon Rim",
+      "note": "no valve long enough, Jerry accepts"
+    },
+    {
+      "id": "9716654375219",
+      "title": "Reserve 77 700c Turbulent Aero Carbon Rim",
+      "note": "no valve long enough, Jerry accepts"
+    },
+    {
+      "id": "9809505878323",
+      "title": "Reserve 99 700c Turbulent Aero Carbon Rim",
+      "note": "no valve long enough, Jerry accepts"
+    }
+  ]
+}

@@ -10,6 +10,7 @@ const { runPresetPriceCheck, renderSection: renderPresetSection } = require('../
 const { shareSavesLine } = require('../lib/share-build');
 const { shareCartSavesLine } = require('../lib/share-cart');
 const { runHubPinCheck, pinIssueCount, pinLines, appendPinsSection } = require('../lib/hub-pins');
+const HC = require('../lib/health-checks');
 const { callVendorRun } = require('../lib/vendor-call');
 const { safeBerdCheck, renderBerdSection } = require('../lib/berd-decision-check');
 const { isSystemHub, collapseProductLine, systemHubsLine, loadRemainingVariants, geometryReviewLine, weightIssueLine } = require('../lib/data-health');
@@ -82,6 +83,31 @@ async function sendAbandonedBuildReport() {
     return { status: 'success', message: `Report sent for ${shownBuilds.length} builds (${tests.length} test not shown).` };
 }
 
+const NEW_EXTRA_QUERY = `query($cursor: String) { products(first: 20, after: $cursor, query: "tag:'component:valvestem' OR tag:'component:freehub' OR tag:'component:hub-kit'") { edges { node { id title status tags onlineStoreUrl metafields(first: 50, namespace: "custom") { edges { node { key value } } } variants(first: 50) { pageInfo { hasNextPage endCursor } edges { node { id title availableForSale metafields(first: 50, namespace: "custom") { edges { node { key value } } } } } } } } pageInfo { hasNextPage endCursor } } }`;
+const NEW_VARIANT_PAGE = `query($id: ID!, $cursor: String) { product(id: $id) { variants(first: 50, after: $cursor) { pageInfo { hasNextPage endCursor } edges { node { id title availableForSale metafields(first: 50, namespace: "custom") { edges { node { key value } } } } } } } }`;
+const NEW_TARGETS_QUERY = `query($ids: [ID!]!) { nodes(ids: $ids) { ... on ProductVariant { id availableForSale product { status } } } }`;
+/** Reads what the new checks need beyond the audit's own products (valves, freehub bodies, kits, and the variants the hubs name as kits or freehubs). Read only. */
+async function runNewHealthChecks(client, auditProducts) {
+    const extra = []; let cursor = null, more = true, guard = 0;
+    while (more && guard++ < 20) {
+        const r = await client.query({ data: { query: NEW_EXTRA_QUERY, variables: { cursor } } });
+        const pg = r.body.data.products; extra.push(...pg.edges.map((e) => e.node)); more = pg.pageInfo.hasNextPage; cursor = pg.pageInfo.endCursor;
+    }
+    for (const p of extra) {
+        let pi = p.variants.pageInfo, g = 0;
+        while (pi && pi.hasNextPage && g++ < 20) { const r = await client.query({ data: { query: NEW_VARIANT_PAGE, variables: { id: p.id, cursor: pi.endCursor } } }); const v = r.body.data.product.variants; p.variants.edges.push(...v.edges); pi = v.pageInfo; }
+    }
+    const seen = new Set(auditProducts.map((p) => p.id)), products = auditProducts.concat(extra.filter((p) => !seen.has(p.id)));   // hub kits carry the hub tag and are already in the audit list
+    const ids = HC.collectTargetIds(products), lookup = new Map();
+    for (let i = 0; i < ids.length; i += 100) {
+        const slice = ids.slice(i, i + 100);
+        const r = await client.query({ data: { query: NEW_TARGETS_QUERY, variables: { ids: slice } } });
+        r.body.data.nodes.forEach((n, k) => lookup.set(slice[k], n ? { status: n.product.status, availableForSale: n.availableForSale } : null));
+    }
+    const sp = await HC.loadSpacingTable(fetch);
+    return { results: HC.runNewChecks({ products, valveProducts: extra.filter((p) => (p.tags || []).includes('component:valvestem')), targetLookup: lookup, table: sp.table }), note: 'Step 2 spacing table: ' + sp.source + '.' };
+}
+
 async function runDataAudit() {
     console.log("Running Task: Data Audit...");
     const PAGINATED_PRODUCTS_QUERY = `query($cursor: String) { products(first: 50, after: $cursor, query: "tag:'component:rim' OR tag:'component:hub' OR tag:'component:spoke' OR tag:'component:nipple'") { edges { node { id title status tags onlineStoreUrl productType vendor createdAt publishedAt variantsCount { count } variants(first: 50) { pageInfo { hasNextPage endCursor } edges { node { id title metafields(first: 50, namespace: "custom") { edges { node { key value } } } } } } metafields(first: 50, namespace: "custom") { edges { node { key value } } } } } pageInfo { hasNextPage endCursor } } }`;
@@ -97,13 +123,14 @@ async function runDataAudit() {
     for (const p of allProducts) await loadRemainingVariants(client, p);
     
     let errors = { unpublished: [], missingData: [], geometryReview: [] };
+    const knownDrafts = HC.knownDraftIds(); let knownDraftCount = 0, knownPlaceholderLines = 0;   // lib/health-known.json: quiet, one line in the email
     const systemHubsSkipped = [];   // System hubs: the seven hub geometry fields are not checked (spoke lengths for System builds come from the I9 chart)
     
     for (const product of allProducts) {
         if (product.tags.includes('audit:exclude')) continue;
         
         const isPublished = product.status === 'ACTIVE' && product.onlineStoreUrl;
-        if (!isPublished) { errors.unpublished.push(`- **${product.title}**: Status is \`${product.status}\``); continue; }
+        if (!isPublished) { if (knownDrafts.has(String(product.id).split('/').pop())) knownDraftCount++; else errors.unpublished.push(`- **${product.title}**: Status is \`${product.status}\``); continue; }
         
         const productMetafields = Object.fromEntries(product.metafields.edges.map(e => [e.node.key, e.node.value]));
         const productErrors = [];
@@ -232,6 +259,7 @@ async function runDataAudit() {
             if (gl) errors.geometryReview.push(gl);
         }
 
+        { const sp = HC.splitKnownPlaceholders(product.id, productErrors); if (sp.suppressed) { knownPlaceholderLines += sp.suppressed; productErrors.length = 0; productErrors.push(...sp.kept); } }
         if (productErrors.length > 0) errors.missingData.push(collapseProductLine(product.title, productErrors, product.variants.edges.length, product.variantsCount && product.variantsCount.count));
     }
     
@@ -248,8 +276,12 @@ async function runDataAudit() {
     const shareLine = [await shareSavesLine(redis, Date.now() - 86400000), await shareCartSavesLine(redis, Date.now() - 86400000)].filter(Boolean).join(' ');
     // New hubs with no Berd decision (read only, from the products already read above; a failure is a log line)
     const berdList = safeBerdCheck(allProducts);
+    // New checks (Dec 24, read only): valves and rim depth, Step 2 spacing table, kit targets, freehub bodies and kits, hub style. A failure is one line, never a crashed audit.
+    let newChecks = [], newChecksNote = '';
+    try { const nc = await runNewHealthChecks(client, allProducts); newChecks = nc.results; newChecksNote = nc.note; } catch (e) { newChecksNote = 'The new checks could not run: ' + String(e && e.message || e).slice(0, 120); console.error(newChecksNote); }
+    console.log('New checks: ' + (newChecks.map((r) => r.id + '=' + r.count).join(' ') || 'none'));
     console.log(`Berd decision check: ${berdList.length} new hub(s) without a decision.`);
-    const totalIssues = berdList.length + errors.unpublished.length + errors.missingData.length + presetResult.findings.length + errors.geometryReview.length + (shareLine ? 1 : 0) + pinIssueCount(pinResult);
+    const totalIssues = HC.issueCount(newChecks) + berdList.length + errors.unpublished.length + errors.missingData.length + presetResult.findings.length + errors.geometryReview.length + (shareLine ? 1 : 0) + pinIssueCount(pinResult);
     console.log(`Data Audit complete. Found ${totalIssues} total issues.`);
     
     if (totalIssues > 0) {
@@ -261,6 +293,8 @@ async function runDataAudit() {
         emailHtml = appendPinsSection(emailHtml, pinResult);
         if (shareLine) emailHtml += `<hr><h2>Share Build (1)</h2><p>${shareLine}</p>`;
         emailHtml += renderBerdSection(berdList);
+        emailHtml += HC.renderChecksSection(newChecks, { note: newChecksNote });
+        if (knownDraftCount || knownPlaceholderLines) emailHtml += `<hr><p><small>${knownDraftCount} known drafts (not listed)${knownPlaceholderLines ? `, ${knownPlaceholderLines} known placeholder lines (not listed)` : ''}. Edit lib/health-known.json to change the lists.</small></p>`;
         emailHtml += systemHubsLine(systemHubsSkipped);
         await resend.emails.send({ from: 'LoamLabs Audit <info@loamlabsusa.com>', to: REPORT_EMAIL_TO, subject: `Data Health Report: ${totalIssues} Issues Found`, html: emailHtml });
     }
