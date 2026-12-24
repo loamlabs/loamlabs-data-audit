@@ -11,6 +11,7 @@ const { shareSavesLine } = require('../lib/share-build');
 const { shareCartSavesLine } = require('../lib/share-cart');
 const { runHubPinCheck, pinIssueCount, pinLines, appendPinsSection } = require('../lib/hub-pins');
 const HC = require('../lib/health-checks');
+const NC = require('../lib/nipple-checks');
 const { callVendorRun } = require('../lib/vendor-call');
 const { safeBerdCheck, renderBerdSection } = require('../lib/berd-decision-check');
 const { isSystemHub, collapseProductLine, systemHubsLine, loadRemainingVariants, geometryReviewLine, weightIssueLine } = require('../lib/data-health');
@@ -86,6 +87,30 @@ async function sendAbandonedBuildReport() {
 const NEW_EXTRA_QUERY = `query($cursor: String) { products(first: 20, after: $cursor, query: "tag:'component:valvestem' OR tag:'component:freehub' OR tag:'component:hub-kit'") { edges { node { id title status tags onlineStoreUrl metafields(first: 50, namespace: "custom") { edges { node { key value } } } variants(first: 50) { pageInfo { hasNextPage endCursor } edges { node { id title availableForSale metafields(first: 50, namespace: "custom") { edges { node { key value } } } } } } } } pageInfo { hasNextPage endCursor } } }`;
 const NEW_VARIANT_PAGE = `query($id: ID!, $cursor: String) { product(id: $id) { variants(first: 50, after: $cursor) { pageInfo { hasNextPage endCursor } edges { node { id title availableForSale metafields(first: 50, namespace: "custom") { edges { node { key value } } } } } } } }`;
 const NEW_TARGETS_QUERY = `query($ids: [ID!]!) { nodes(ids: $ids) { ... on ProductVariant { id availableForSale product { status } } } }`;
+const nippleQuery = (cost) => `query($cursor: String) { products(first: 20, after: $cursor, query: "tag:'component:nipple'") { edges { node { id title status tags metafields(first: 30, namespace: "custom") { edges { node { key value } } } variants(first: 100) { edges { node { id title availableForSale metafields(first: 20, namespace: "custom") { edges { node { key value } } } ${cost ? 'inventoryItem { unitCost { amount } }' : ''} } } } } } pageInfo { hasNextPage endCursor } } }`;
+/** Nipple products (drafts too) with unit cost when the token may read it, and the variants that have a Watcher rule (best effort: null when Supabase cannot be read). Read only. */
+async function runNippleChecks(client) {
+    let costReadable = true, products = [];
+    for (const cost of [true, false]) {
+        products = []; let cursor = null, more = true, guard = 0, failed = false;
+        while (more && guard++ < 10) {
+            let r; try { r = await client.query({ data: { query: nippleQuery(cost), variables: { cursor } } }); } catch (e) { if (cost) { failed = true; break; } throw e; }
+            if (r.body.errors && cost) { failed = true; break; }
+            const pg = r.body.data.products; products.push(...pg.edges.map((e) => e.node)); more = pg.pageInfo.hasNextPage; cursor = pg.pageInfo.endCursor;
+        }
+        if (!failed) { costReadable = cost; break; }
+    }
+    let ruleVariantIds = null, linkNote = '';
+    const url = process.env.SUPABASE_URL, key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+    if (url && key) {
+        try {
+            const ids = products.flatMap((p) => p.variants.edges.map((e) => String(e.node.id).split('/').pop()));
+            const res = await fetch(`${String(url).replace(/\/$/, '')}/rest/v1/watcher_rules?select=shopify_variant_id&shopify_variant_id=in.(${ids.join(',')})&limit=1000`, { headers: { apikey: key, Authorization: 'Bearer ' + key } });
+            if (res.ok) ruleVariantIds = new Set((await res.json()).map((r) => String(r.shopify_variant_id))); else linkNote = ' Velonix links not checked (Supabase answered ' + res.status + ').';
+        } catch (e) { linkNote = ' Velonix links not checked (' + String(e && e.message || e).slice(0, 60) + ').'; }
+    } else linkNote = ' Velonix links not checked (Supabase not configured).';
+    return { results: NC.nippleChecks(products, { ruleVariantIds, costReadable }), note: (costReadable ? '' : ' Unit cost not checked (the token cannot read it).') + linkNote };
+}
 /** Reads what the new checks need beyond the audit's own products (valves, freehub bodies, kits, and the variants the hubs name as kits or freehubs). Read only. */
 async function runNewHealthChecks(client, auditProducts) {
     const extra = []; let cursor = null, more = true, guard = 0;
@@ -105,7 +130,9 @@ async function runNewHealthChecks(client, auditProducts) {
         r.body.data.nodes.forEach((n, k) => lookup.set(slice[k], n ? { status: n.product.status, availableForSale: n.availableForSale } : null));
     }
     const sp = await HC.loadSpacingTable(fetch);
-    return { results: HC.runNewChecks({ products, valveProducts: extra.filter((p) => (p.tags || []).includes('component:valvestem')), targetLookup: lookup, table: sp.table }), note: 'Step 2 spacing table: ' + sp.source + '.' };
+    let nip = { results: [], note: '' };
+    try { nip = await runNippleChecks(client); } catch (e) { nip = { results: [], note: ' Nipple checks could not run: ' + String(e && e.message || e).slice(0, 80) + '.' }; }
+    return { results: HC.runNewChecks({ products, valveProducts: extra.filter((p) => (p.tags || []).includes('component:valvestem')), targetLookup: lookup, table: sp.table }).concat(nip.results), note: 'Step 2 spacing table: ' + sp.source + '.' + nip.note };
 }
 
 async function runDataAudit() {
