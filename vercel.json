@@ -3,6 +3,10 @@
     {
       "path": "/api/run-daily-tasks",
       "schedule": "0 14 * * *"
+    },
+    {
+      "path": "/api/bench-keepalive",
+      "schedule": "30 11 * * *"
     }
   ]
 }
