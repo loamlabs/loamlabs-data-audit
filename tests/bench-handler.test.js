@@ -96,7 +96,7 @@ test('input checks: kinds, refs, notes, data size and shape, share ids, keys tha
   assert.equal(await code({ kind: 'rim', ref: 'x'.repeat(201) }), 'too_large');
   assert.equal(await code({ kind: 'rim', ref: 'a\nb' }), 'bad_request');
   assert.equal(await code({ kind: 'rim', ref: 'ok', x: { note: 'n'.repeat(501) } }), 'too_large');
-  assert.equal(await code({ kind: 'rim', ref: 'ok', x: { data: { a: 1 } } }), 'bad_request', 'rims take no data');
+  assert.equal(await code({ kind: 'rim', ref: 'ok', x: { data: { a: 1 } } }), 'bad_request', 'rims take only data.name');
   assert.equal(await code({ kind: 'build', ref: 'not a share id' }), 'bad_request');
   assert.equal(await code({ kind: 'custom_part', ref: 'c' }), 'bad_request', 'needs data');
   assert.equal(await code({ kind: 'custom_part', ref: 'c', x: { data: { erd: 600 } } }), 'bad_request', 'needs a name');
