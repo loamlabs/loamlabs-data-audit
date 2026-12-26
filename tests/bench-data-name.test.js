@@ -13,7 +13,7 @@ const KINDS = [['rim', '51797706670387'], ['hub', 'lib:Hope|Pro 5 Rear|6-Bolt|12
 
 test('the contract: rim, hub and build take data.name; custom_part and spoke_result are as before', () => {
   for (const [k] of KINDS) assert.equal(C.KINDS[k].data, 'name', k);
-  assert.equal(C.KINDS.custom_part.data, 'required'); assert.equal(C.KINDS.spoke_result.data, 'required');
+  assert.equal(C.KINDS.custom_part.data, 'required'); assert.equal(C.KINDS.spoke_result.data, 'spoke_result');
 });
 test('a rim, hub and build can be saved with their name; the name comes back in the item, the list and the export', async () => {
   const { handler, f } = setup(); const u = f.addUser('a@example.com');

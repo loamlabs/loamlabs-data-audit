@@ -84,7 +84,7 @@ test('the paid plan is a setting, not code: a paid profile gets the paid caps, a
 });
 test('spoke length history rolls: past the cap the oldest result is retired instead of refusing', async () => {
   const { handler, f } = setup(); const u = f.addUser('a@example.com');
-  for (let i = 0; i < 22; i++) assert.equal((await add(handler, u.token, 'spoke_result', 'calc' + i, { data: { front: 291.5, rear: 289 } })).code, 200);
+  for (let i = 0; i < 22; i++) assert.equal((await add(handler, u.token, 'spoke_result', 'calc' + i, { data: { leftMm: 291, rightMm: 289 } })).code, 200);
   const list = await call(handler, { action: 'list', kind: 'spoke_result' }, { token: u.token }); assert.equal(list.body.items.length, C.PLANS.free.caps.history);
   assert.ok(!list.body.items.some((x) => x.ref === 'calc0' || x.ref === 'calc1'), 'the two oldest are gone');
 });
