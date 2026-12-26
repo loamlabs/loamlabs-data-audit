@@ -48,8 +48,8 @@ test('saving the same thing again is free and keeps the first row (the name is n
   const { handler, f } = setup(); const u = f.addUser('a@example.com');
   const a = await add(handler, u.token, 'rim', '51797706670387', { data: { name: 'First name' } }); assert.equal(a.body.existing, false);
   const b = await add(handler, u.token, 'rim', '51797706670387', { data: { name: 'Second name' } }); assert.equal(b.code, 200); assert.equal(b.body.existing, true); assert.equal(b.body.item.data.name, 'First name'); assert.equal(f.rows.length, 1);
-  for (let i = 2; i <= 5; i++) assert.equal((await add(handler, u.token, i % 2 ? 'rim' : 'hub', 'ref' + i, { data: { name: 'Part ' + i } })).code, 200);
-  const over = await add(handler, u.token, 'hub', 'ref6', { data: { name: 'Part 6' } }); assert.equal(over.code, 409); assert.equal(over.body.error.code, 'cap_reached'); assert.equal(over.body.error.group, 'part');
+  for (let i = 2; i <= 6; i++) assert.equal((await add(handler, u.token, i % 2 ? 'rim' : 'hub', 'ref' + i, { data: { name: 'Part ' + i } })).code, 200);
+  const over = await add(handler, u.token, 'hub', 'ref7', { data: { name: 'Part 7' } }); assert.equal(over.code, 409); assert.equal(over.body.error.code, 'cap_reached'); assert.equal(over.body.error.group, 'part');
   assert.equal((await add(handler, u.token, 'build', 'not a share id', { data: { name: 'x' } })).body.error.code, 'bad_request', 'a build still needs a share id');
 });
 test('other kinds are untouched: a custom part still needs its name AND may carry numbers; a spoke result still needs data', async () => {
