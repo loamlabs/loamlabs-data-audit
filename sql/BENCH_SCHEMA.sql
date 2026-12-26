@@ -56,3 +56,19 @@ revoke all on function public.bench_purge_deleted() from public, anon, authentic
 -- Dec 2026 (result v2): a saved wheelset may hold up to 4 KB (a single wheel is still held to 2 KB by the server). Run this on a project that already exists:
 --   alter table public.bench_items drop constraint if exists bench_items_data_check;
 --   alter table public.bench_items add constraint bench_items_data_check check (data is null or pg_column_size(data) <= 4096);
+
+-- Dec 2026 (Bench Plus): grants keyed by email, so a person may pay or order before they ever sign in. Service role only: nobody else can read or write it.
+-- Deleting my data does NOT remove these rows (a paid or gifted year is a purchase record).
+create table if not exists public.bench_entitlements (
+  id          uuid primary key default gen_random_uuid(),
+  email_lower text not null check (email_lower = lower(email_lower) and char_length(email_lower) between 3 and 254),
+  plan        text not null default 'plus' check (char_length(plan) between 1 and 20),
+  until       timestamptz not null,
+  source      text not null check (source in ('purchase', 'build_order')),
+  order_ref   text not null check (char_length(order_ref) between 1 and 64),
+  created_at  timestamptz not null default now()
+);
+create unique index if not exists bench_entitlements_order_ref on public.bench_entitlements (order_ref);
+create index if not exists bench_entitlements_email on public.bench_entitlements (email_lower, until desc);
+alter table public.bench_entitlements enable row level security;
+revoke all on public.bench_entitlements from anon, authenticated;
