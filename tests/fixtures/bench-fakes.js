@@ -5,7 +5,7 @@ function fakeRedis({ broken = false } = {}) {
   return { store, async incr(k) { if (broken) throw new Error('redis down'); const n = (store.get(k) || 0) + 1; store.set(k, n); return n; }, async expire() { return 1; } };
 }
 function fakeSupabase() {
-  const sent = []; const users = new Map(); const tokens = new Map(); const rows = []; const plans = new Map(); const deletedUsers = [];
+  const sent = []; const users = new Map(); const tokens = new Map(); const rows = []; const plans = new Map(); const deletedUsers = []; const grants = [];
   const addUser = (email) => { const id = crypto.randomUUID(); users.set(id, { id, email }); const t = 'tok_' + id.replace(/-/g, '') + 'xxxxxxxxxxxx'; tokens.set(t, id); return { id, email, token: t }; };
   const auth = {
     async sendLink(email, redirectTo) { sent.push({ email, redirectTo }); },
@@ -17,6 +17,9 @@ function fakeSupabase() {
   const live = (userId) => mine(userId).filter((r) => !r.deleted_at);
   const store = {
     async ensurePlan(userId) { if (!plans.has(userId)) plans.set(userId, 'free'); return plans.get(userId); },
+    async latestUntil(email) { return grants.filter((g) => g.email_lower === email).map((g) => g.until).sort().pop() || null; },
+    async findGrantByOrder(ref) { return grants.find((g) => g.order_ref === ref) || null; },
+    async insertGrant(row) { if (grants.some((g) => g.order_ref === row.order_ref)) return null; const g = { id: crypto.randomUUID(), created_at: new Date().toISOString(), ...row }; grants.push(g); return g; },
     async countLive(jwt, userId, kinds) { return live(userId).filter((r) => kinds.includes(r.kind)).length; },
     async findLive(jwt, userId, kind, ref) { return live(userId).find((r) => r.kind === kind && r.ref === ref) || null; },
     async insert(jwt, row) { const r = { id: crypto.randomUUID(), note: null, data: null, ...row, created_at: new Date(Date.now() + rows.length).toISOString(), updated_at: new Date().toISOString(), deleted_at: null }; rows.push(r); return r; },
@@ -27,7 +30,7 @@ function fakeSupabase() {
     async exportAll(jwt, userId, { after, limit = 800 } = {}) { return mine(userId).filter((r) => !after || r.created_at > after).sort((a, b) => a.created_at.localeCompare(b.created_at)).slice(0, limit); },
     async deleteEverything(userId) { let n = 0; for (let i = rows.length - 1; i >= 0; i--) if (rows[i].user_id === userId) { rows.splice(i, 1); n++; } plans.delete(userId); await auth.deleteUser(userId); return n; },
   };
-  return { supabase: { auth, store }, sent, rows, plans, addUser, deletedUsers, users };
+  return { supabase: { auth, store }, sent, rows, plans, grants, addUser, deletedUsers, users };
 }
 function res() { const r = { code: 200, headers: {}, body: undefined }; r.status = (c) => { r.code = c; return r; }; r.json = (b) => { r.body = b; return r; }; r.end = () => r; r.setHeader = (k, v) => { r.headers[k] = v; }; return r; }
 const LIVE = 'https://loamlabsusa.com';
