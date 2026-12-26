@@ -33,14 +33,14 @@ test('the same orderRef twice answers existing and changes nothing', async () =>
   const s = setup(); await grant(s, G());
   const again = await grant(s, G({ months: 24 })); assert.equal(again.code, 200); assert.deepEqual(again.body, { ok: true, plan: 'plus', until: '2027-12-26T15:00:00.000Z', existing: true }); assert.equal(s.f.grants.length, 1);
 });
-test('purchase stacks after the current end; build_order does not stack', async () => {
+test('purchase stacks after the current end; build_order is no longer accepted, but an old build_order grant still counts', async () => {
   const s = setup(); await grant(s, G());
   const p = await grant(s, G({ orderRef: 'ord-2' })); assert.equal(p.body.until, '2028-12-26T15:00:00.000Z');
-  const b = await grant(s, G({ orderRef: 'ord-3', source: 'build_order' })); assert.equal(b.body.until, '2028-12-26T15:00:00.000Z', 'never added on top of a longer plan');
-  const s2 = setup(); const b1 = await grant(s2, G({ source: 'build_order', months: 12 })); assert.equal(b1.body.until, '2027-12-26T15:00:00.000Z');
-  const b2 = await grant(s2, G({ orderRef: 'o2', source: 'build_order', months: 12 })); assert.equal(b2.body.until, '2027-12-26T15:00:00.000Z', 'two build orders do not stack');
-  const p2 = await grant(s2, G({ orderRef: 'o3', source: 'purchase', months: 12 })); assert.equal(p2.body.until, '2028-12-26T15:00:00.000Z');
-  const s3 = setup(); await grant(s3, G({ source: 'build_order', months: 3 })); const ext = await grant(s3, G({ orderRef: 'o9', source: 'build_order', months: 12 })); assert.equal(ext.body.until, '2027-12-26T15:00:00.000Z', 'a longer gift lifts a short plan');
+  const gone = await grant(s, G({ orderRef: 'ord-3', source: 'build_order' })); assert.equal(gone.code, 400); assert.equal(s.f.grants.length, 2);
+  const s2 = setup(); s2.f.grants.push({ id: 'old', email_lower: 'pat@example.com', plan: 'plus', until: '2027-06-01T00:00:00.000Z', source: 'build_order', order_ref: 'old-1' });
+  const u = s2.f.addUser('pat@example.com'); const m = await me(s2, u.token); assert.equal(m.body.plan, 'plus'); assert.equal(m.body.planUntil, '2027-06-01T00:00:00.000Z');
+  const again = await grant(s2, G({ orderRef: 'old-1' })); assert.equal(again.body.existing, true);
+  const next = await grant(s2, G({ orderRef: 'new-1', months: 12 })); assert.equal(next.body.until, '2028-06-01T00:00:00.000Z', 'stacks on the old gift');
 });
 test('an expired grant falls back to free: nothing deleted, adding refused until under the free caps', async () => {
   const s = setup(); const u = s.f.addUser('pat@example.com'); await grant(s, G());
