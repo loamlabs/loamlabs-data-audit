@@ -66,10 +66,10 @@ test('size: a wheelset may be up to 4 KB, a single wheel up to 2 KB (checked aft
   const biggest = { ...V2, rim: 'r'.repeat(100), hub: 'h'.repeat(100), spoke: 's'.repeat(100), nipple: 'n'.repeat(100), rimRef: 'a'.repeat(120), hubRef: 'b'.repeat(120), spokeRef: 'c'.repeat(120), nippleRef: 'd'.repeat(120), rimManual: 'm'.repeat(100), hubManual: 'k'.repeat(100) };
   assert.equal((await add(handler, u.token, 'z4', SET({ front: biggest, rear: biggest }))).code, 200, 'the longest allowed text in every field still fits');
 });
-test('free caps are unchanged (6 / 3 / 3 / 20) and me says unlimited: false', async () => {
+test('free caps are unchanged (6 / 3 / 3 / 3) and me says unlimited: false', async () => {
   const { handler, f } = setup(); const u = f.addUser('a@example.com');
-  assert.deepEqual(C.PLANS.free.caps, { part: 6, build: 3, custom: 3, history: 20 });
-  const me = await call(handler, { action: 'me' }, { token: u.token }); assert.equal(me.body.unlimited, false); assert.deepEqual(me.body.caps, { part: 6, build: 3, custom: 3, history: 20 });
+  assert.deepEqual(C.PLANS.free.caps, { part: 6, build: 3, custom: 3, history: 3 });
+  const me = await call(handler, { action: 'me' }, { token: u.token }); assert.equal(me.body.unlimited, false); assert.deepEqual(me.body.caps, { part: 6, build: 3, custom: 3, history: 3 });
 });
 test('the unlimited plan: me shows caps null and unlimited true; nothing is refused past the free limits; spoke results are not retired', async () => {
   const { handler, f } = setup(); const u = f.addUser('info@example.com'); f.plans.set(u.id, 'unlimited');

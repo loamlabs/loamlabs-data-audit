@@ -82,11 +82,29 @@ test('the paid plan is a setting, not code: a paid profile gets the paid caps, a
   assert.equal((await call(handler, { action: 'me' }, { token: u.token })).body.caps.part, 100);
   f.plans.set(u.id, 'platinum'); const me = await call(handler, { action: 'me' }, { token: u.token }); assert.equal(me.body.plan, 'free'); assert.equal(me.body.caps.part, 6);
 });
-test('spoke length history rolls: past the cap the oldest result is retired instead of refusing', async () => {
+test('saved builds (spoke results) are a hard limit of 3: the 4th is refused with cap_reached and nothing is retired', async () => {
   const { handler, f } = setup(); const u = f.addUser('a@example.com');
-  for (let i = 0; i < 22; i++) assert.equal((await add(handler, u.token, 'spoke_result', 'calc' + i, { data: { leftMm: 291, rightMm: 289 } })).code, 200);
-  const list = await call(handler, { action: 'list', kind: 'spoke_result' }, { token: u.token }); assert.equal(list.body.items.length, C.PLANS.free.caps.history);
-  assert.ok(!list.body.items.some((x) => x.ref === 'calc0' || x.ref === 'calc1'), 'the two oldest are gone');
+  for (let i = 0; i < 3; i++) assert.equal((await add(handler, u.token, 'spoke_result', 'calc' + i, { data: { leftMm: 291, rightMm: 289 } })).code, 200);
+  const over = await add(handler, u.token, 'spoke_result', 'calc3', { data: { leftMm: 291, rightMm: 289 } });
+  assert.equal(over.code, 409); assert.deepEqual(over.body.error, { code: 'cap_reached', message: 'You have 3 of 3 saved builds. Delete one to save another.', group: 'history', limit: 3, used: 3, plan: 'free' });
+  const list = await call(handler, { action: 'list', kind: 'spoke_result' }, { token: u.token }); assert.equal(list.body.items.length, 3); assert.ok(['calc0', 'calc1', 'calc2'].every((r) => list.body.items.some((x) => x.ref === r)), 'nothing was retired');
+  const dup = await add(handler, u.token, 'spoke_result', 'calc1', { data: { leftMm: 1, rightMm: 2 } }); assert.equal(dup.code, 200); assert.equal(dup.body.existing, true, 'saving the same thing again is allowed at the cap');
+  const del = await call(handler, { action: 'delete', id: list.body.items[0].id }, { token: u.token }); assert.equal(del.code, 200);
+  assert.equal((await add(handler, u.token, 'spoke_result', 'calc4', { data: { leftMm: 291, rightMm: 289 } })).code, 200, 'after a delete there is room again');
+  const me = await call(handler, { action: 'me' }, { token: u.token }); assert.equal(me.body.caps.history, 3); assert.equal(me.body.counts.history, 3);
+});
+test('a wheelset counts as one saved build; saved cart builds keep their own cap and wording', async () => {
+  const { handler, f } = setup(); const u = f.addUser('a@example.com');
+  const W = (p) => ({ wheel: 'Both', front: { leftMm: 290, rightMm: 288, position: 'Front' }, rear: { leftMm: 262, rightMm: 260, position: 'Rear' }, job: p });
+  for (let i = 0; i < 3; i++) assert.equal((await add(handler, u.token, 'spoke_result', 'set' + i, { data: W('j' + i) })).code, 200);
+  assert.equal((await add(handler, u.token, 'spoke_result', 'set3', { data: W('j3') })).body.error.code, 'cap_reached');
+  for (const ref of ['K7Q2M9XAPB', 'K7Q2M9XAPC', 'K7Q2M9XAPD']) assert.equal((await call(handler, { action: 'add', kind: 'build', ref }, { token: u.token })).code, 200);
+  const cart = await call(handler, { action: 'add', kind: 'build', ref: 'K7Q2M9XAPE' }, { token: u.token }); assert.equal(cart.code, 409); assert.equal(cart.body.error.group, 'build'); assert.equal(cart.body.error.message, 'You have 3 of 3 saved cart builds. Delete one to save another.');
+});
+test('the unlimited plan is not capped on saved builds', async () => {
+  const { handler, f } = setup(); const u = f.addUser('info@example.com'); f.plans.set(u.id, 'unlimited');
+  for (let i = 0; i < 8; i++) assert.equal((await add(handler, u.token, 'spoke_result', 'c' + i, { data: { leftMm: 291, rightMm: 289 } })).code, 200);
+  const list = await call(handler, { action: 'list', kind: 'spoke_result' }, { token: u.token }); assert.equal(list.body.items.length, 8);
 });
 test('input checks: kinds, refs, notes, data size and shape, share ids, keys that could poison objects', async () => {
   const { handler, f } = setup(); const u = f.addUser('a@example.com'); const t = u.token;
@@ -144,7 +162,7 @@ test('a storage failure is a clear 503 with no detail leaked', async () => {
 });
 
 test('free plan holds 6 saved parts: the cap comes from the one config entry, the 7th is refused, builds / own parts / spoke results are unchanged', async () => {
-  assert.deepEqual(C.PLANS.free.caps, { part: 6, build: 3, custom: 3, history: 20 });
+  assert.deepEqual(C.PLANS.free.caps, { part: 6, build: 3, custom: 3, history: 3 });
   const { handler, f } = setup(); const u = f.addUser('six@example.com');
   for (let i = 1; i <= 6; i++) assert.equal((await add(handler, u.token, i % 2 ? 'rim' : 'hub', '5179770667' + String(1000 + i))).code, 200);
   const over = await add(handler, u.token, 'rim', '51797706679999'); assert.equal(over.code, 409); assert.equal(over.body.error.limit, 6); assert.equal(over.body.error.used, 6);
