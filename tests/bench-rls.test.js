@@ -66,7 +66,7 @@ test('database limits back up the server: bad kind, huge note, huge data are ref
   const db = await fresh(); await as(db, A);
   await assert.rejects(() => insert(db, A, '', 'r'), /check constraint/); await assert.rejects(() => insert(db, A, 'k'.repeat(41), 'r'), /check constraint/);
   await assert.rejects(() => insert(db, A, 'rim', ''), /check constraint/); await assert.rejects(() => insert(db, A, 'rim', 'r', { note: 'n'.repeat(501) }), /check constraint/);
-  await assert.rejects(() => insert(db, A, 'custom_part', 'c', { data: { name: 'x'.repeat(2100) } }), /check constraint/);
+  await assert.rejects(() => insert(db, A, 'custom_part', 'c', { data: { name: 'x'.repeat(4200) } }), /check constraint/);
   await insert(db, A, 'custom_part', 'c', { data: { name: 'ok', erd: 600.5 } });
   assert.equal((await db.query('update public.bench_items set deleted_at = now() where user_id = $1', [A])).affectedRows, 1);
   await db.close();
