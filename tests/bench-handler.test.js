@@ -56,21 +56,21 @@ test('refresh hands back new tokens or a clear sign-in-again error', async () =>
   const ok = await call(handler, { action: 'refresh', refreshToken: 'good-refresh' }); assert.equal(ok.code, 200); assert.equal(ok.body.accessToken, 'new-access-token-0000000000');
   const bad = await call(handler, { action: 'refresh', refreshToken: 'used-up' }); assert.equal(bad.code, 401); assert.equal(bad.body.error.code, 'invalid_token');
 });
-test('free caps: 5 parts (rims and hubs together), 3 builds, 3 custom parts; the error names the group, limit and plan', async () => {
+test('free caps: 6 parts (rims and hubs together), 3 builds, 3 custom parts; the error names the group, limit and plan', async () => {
   const { handler, f } = setup(); const u = f.addUser('a@example.com');
   for (let i = 1; i <= 3; i++) assert.equal((await add(handler, u.token, 'rim', '5179770667038' + i)).code, 200);
-  for (let i = 1; i <= 2; i++) assert.equal((await add(handler, u.token, 'hub', '5170257952798' + i)).code, 200);
-  const over = await add(handler, u.token, 'hub', '51702579527999'); assert.equal(over.code, 409); assert.deepEqual(over.body.error, { code: 'cap_reached', message: over.body.error.message, group: 'part', limit: 5, used: 5, plan: 'free' });
+  for (let i = 1; i <= 3; i++) assert.equal((await add(handler, u.token, 'hub', '5170257952798' + i)).code, 200);
+  const over = await add(handler, u.token, 'hub', '51702579527999'); assert.equal(over.code, 409); assert.deepEqual(over.body.error, { code: 'cap_reached', message: over.body.error.message, group: 'part', limit: 6, used: 6, plan: 'free' });
   for (let i = 0; i < 3; i++) assert.equal((await add(handler, u.token, 'build', 'ABCDEFGH2' + i)).code, 200);
   assert.equal((await add(handler, u.token, 'build', 'ABCDEFGH29')).body.error.code, 'cap_reached');
   for (let i = 0; i < 3; i++) assert.equal((await add(handler, u.token, 'custom_part', 'mine' + i, { data: { name: 'My rim ' + i, erd: 600 + i } })).code, 200);
   const c4 = await add(handler, u.token, 'custom_part', 'mine9', { data: { name: 'x' } }); assert.equal(c4.code, 409); assert.equal(c4.body.error.group, 'custom');
-  const me = await call(handler, { action: 'me' }, { token: u.token }); assert.deepEqual(me.body.counts, { part: 5, custom: 3, build: 3, history: 0 }); assert.deepEqual(me.body.caps, C.PLANS.free.caps); assert.equal(me.body.plan, 'free');
+  const me = await call(handler, { action: 'me' }, { token: u.token }); assert.deepEqual(me.body.counts, { part: 6, custom: 3, build: 3, history: 0 }); assert.deepEqual(me.body.caps, C.PLANS.free.caps); assert.equal(me.body.plan, 'free');
 });
 test('saving the same thing twice returns the existing row and uses no space; a deleted item frees its slot', async () => {
   const { handler, f } = setup(); const u = f.addUser('a@example.com');
   const a = await add(handler, u.token, 'rim', '51797706670387', { note: 'first' }); const b = await add(handler, u.token, 'rim', '51797706670387'); assert.equal(b.body.existing, true); assert.equal(b.body.item.id, a.body.item.id); assert.equal(f.rows.length, 1);
-  for (let i = 0; i < 4; i++) await add(handler, u.token, 'hub', 'h' + i);
+  for (let i = 0; i < 5; i++) await add(handler, u.token, 'hub', 'h' + i);
   assert.equal((await add(handler, u.token, 'hub', 'h9')).code, 409);
   assert.equal((await call(handler, { action: 'delete', id: a.body.item.id }, { token: u.token })).code, 200);
   assert.equal((await add(handler, u.token, 'hub', 'h9')).code, 200, 'the slot is free again');
@@ -78,9 +78,9 @@ test('saving the same thing twice returns the existing row and uses no space; a 
 });
 test('the paid plan is a setting, not code: a paid profile gets the paid caps, an unknown plan name is treated as free', async () => {
   const { handler, f } = setup(); const u = f.addUser('a@example.com'); await f.supabase.store.ensurePlan(u.id);
-  f.plans.set(u.id, 'paid'); for (let i = 0; i < 6; i++) assert.equal((await add(handler, u.token, 'rim', 'r' + i)).code, 200);
+  f.plans.set(u.id, 'paid'); for (let i = 0; i < 7; i++) assert.equal((await add(handler, u.token, 'rim', 'r' + i)).code, 200);
   assert.equal((await call(handler, { action: 'me' }, { token: u.token })).body.caps.part, 100);
-  f.plans.set(u.id, 'platinum'); const me = await call(handler, { action: 'me' }, { token: u.token }); assert.equal(me.body.plan, 'free'); assert.equal(me.body.caps.part, 5);
+  f.plans.set(u.id, 'platinum'); const me = await call(handler, { action: 'me' }, { token: u.token }); assert.equal(me.body.plan, 'free'); assert.equal(me.body.caps.part, 6);
 });
 test('spoke length history rolls: past the cap the oldest result is retired instead of refusing', async () => {
   const { handler, f } = setup(); const u = f.addUser('a@example.com');
@@ -141,4 +141,12 @@ test('delete-all needs the exact confirm text, then removes every row and the si
 test('a storage failure is a clear 503 with no detail leaked', async () => {
   const { handler, f } = setup(); const u = f.addUser('a@example.com'); f.supabase.store.list = async () => { throw new Error('connect ECONNREFUSED 10.0.0.1:5432 secret-detail'); };
   const r = await call(handler, { action: 'list' }, { token: u.token }); assert.equal(r.code, 503); assert.equal(r.body.error.code, 'service_unavailable'); assert.ok(!JSON.stringify(r.body).includes('secret-detail'));
+});
+
+test('free plan holds 6 saved parts: the cap comes from the one config entry, the 7th is refused, builds / own parts / spoke results are unchanged', async () => {
+  assert.deepEqual(C.PLANS.free.caps, { part: 6, build: 3, custom: 3, history: 20 });
+  const { handler, f } = setup(); const u = f.addUser('six@example.com');
+  for (let i = 1; i <= 6; i++) assert.equal((await add(handler, u.token, i % 2 ? 'rim' : 'hub', '5179770667' + String(1000 + i))).code, 200);
+  const over = await add(handler, u.token, 'rim', '51797706679999'); assert.equal(over.code, 409); assert.equal(over.body.error.limit, 6); assert.equal(over.body.error.used, 6);
+  const me = await call(handler, { action: 'me' }, { token: u.token }); assert.equal(me.body.counts.part, 6); assert.equal(me.body.caps.part, 6);
 });
