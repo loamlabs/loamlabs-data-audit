@@ -20,11 +20,11 @@ function fakeSupabase() {
     async countLive(jwt, userId, kinds) { return live(userId).filter((r) => kinds.includes(r.kind)).length; },
     async findLive(jwt, userId, kind, ref) { return live(userId).find((r) => r.kind === kind && r.ref === ref) || null; },
     async insert(jwt, row) { const r = { id: crypto.randomUUID(), note: null, data: null, ...row, created_at: new Date(Date.now() + rows.length).toISOString(), updated_at: new Date().toISOString(), deleted_at: null }; rows.push(r); return r; },
-    async list(jwt, userId, { kind, limit }) { return live(userId).filter((r) => !kind || r.kind === kind).sort((a, b) => b.created_at.localeCompare(a.created_at)).slice(0, limit); },
+    async list(jwt, userId, { kind, limit, before }) { return live(userId).filter((r) => (!kind || r.kind === kind) && (!before || r.created_at < before)).sort((a, b) => b.created_at.localeCompare(a.created_at)).slice(0, limit); },
     async updateNote(jwt, userId, id, note, at) { const r = live(userId).find((x) => x.id === id); if (!r) return null; r.note = note; r.updated_at = at; return r; },
     async softDelete(jwt, userId, id, at) { const r = live(userId).find((x) => x.id === id); if (!r) return false; r.deleted_at = at; return true; },
     async retireOldest(jwt, userId, kinds, at) { const r = live(userId).filter((x) => kinds.includes(x.kind)).sort((a, b) => a.created_at.localeCompare(b.created_at))[0]; if (!r) return false; r.deleted_at = at; return true; },
-    async exportAll(jwt, userId) { return mine(userId).slice(); },
+    async exportAll(jwt, userId, { after, limit = 800 } = {}) { return mine(userId).filter((r) => !after || r.created_at > after).sort((a, b) => a.created_at.localeCompare(b.created_at)).slice(0, limit); },
     async deleteEverything(userId) { let n = 0; for (let i = rows.length - 1; i >= 0; i--) if (rows[i].user_id === userId) { rows.splice(i, 1); n++; } plans.delete(userId); await auth.deleteUser(userId); return n; },
   };
   return { supabase: { auth, store }, sent, rows, plans, addUser, deletedUsers, users };

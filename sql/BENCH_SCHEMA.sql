@@ -16,7 +16,7 @@ create table if not exists public.bench_items (
   kind       text not null check (char_length(kind) between 1 and 40),
   ref        text not null check (char_length(ref) between 1 and 200),
   note       text check (note is null or char_length(note) <= 500),
-  data       jsonb check (data is null or pg_column_size(data) <= 2048),
+  data       jsonb check (data is null or pg_column_size(data) <= 4096),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   deleted_at timestamptz
@@ -52,3 +52,7 @@ create or replace function public.bench_purge_deleted() returns integer language
   select count(*)::int from gone;
 $$;
 revoke all on function public.bench_purge_deleted() from public, anon, authenticated;
+
+-- Dec 2026 (result v2): a saved wheelset may hold up to 4 KB (a single wheel is still held to 2 KB by the server). Run this on a project that already exists:
+--   alter table public.bench_items drop constraint if exists bench_items_data_check;
+--   alter table public.bench_items add constraint bench_items_data_check check (data is null or pg_column_size(data) <= 4096);
