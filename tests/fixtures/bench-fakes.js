@@ -20,6 +20,7 @@ function fakeSupabase() {
     async latestUntil(email) { return grants.filter((g) => g.email_lower === email).map((g) => g.until).sort().pop() || null; },
     async findGrantByOrder(ref) { return grants.find((g) => g.order_ref === ref) || null; },
     async insertGrant(row) { if (grants.some((g) => g.order_ref === row.order_ref)) return null; const g = { id: crypto.randomUUID(), created_at: new Date().toISOString(), ...row }; grants.push(g); return g; },
+    async listAdminBuilds({ limit, before }) { const ids = new Set([...plans].filter(([, p]) => p === 'unlimited').map(([id]) => id)); return rows.filter((r) => ids.has(r.user_id) && !r.deleted_at && r.kind === 'spoke_result' && (!before || r.created_at < before)).sort((a, b) => b.created_at.localeCompare(a.created_at)).slice(0, limit).map((r) => ({ id: r.id, created_at: r.created_at, data: r.data })); },
     async countLive(jwt, userId, kinds) { return live(userId).filter((r) => kinds.includes(r.kind)).length; },
     async findLive(jwt, userId, kind, ref) { return live(userId).find((r) => r.kind === kind && r.ref === ref) || null; },
     async insert(jwt, row) { const r = { id: crypto.randomUUID(), note: null, data: null, ...row, created_at: new Date(Date.now() + rows.length).toISOString(), updated_at: new Date().toISOString(), deleted_at: null }; rows.push(r); return r; },
