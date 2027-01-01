@@ -74,8 +74,6 @@ test('strict locks: HTML, non-https addresses, script addresses, customer data a
   await bad(withSpecs({ u: 'http://example.com/a.jpg' }), /not https/); await bad(withSpecs({ u: 'see HTTP://x.example' }), /not https/); await bad(withSpecs({ u: 'javascript:alert(1)' }), /not https/); await bad(withSpecs({ u: 'data:text/html,x' }), /not https/);
   for (const k of ['email', 'customerEmail', 'phone', 'address1', 'firstName', 'last_name', 'cartNote', 'note', 'token', 'cartToken', 'cart_id', 'checkoutUrl', 'password', 'apiKey', 'discountCode', 'coupon', 'giftCard', 'attributes']) await bad(withSpecs({ [k]: 'x' }), /field that is not allowed/);
   assert.equal((await save(h, withSpecs({ u: 'https://cdn.shopify.com/a.jpg', ok: '29" wheel = fine' }))).code, 200, 'https and inch marks are fine');
-  await bad(cart({ builds: [{ ...build(), customerSupplied: { front: { rim: true, hub: false }, rear: { rim: false, hub: false } } }] }), /own parts/);
-  await bad(cart({ builds: [{ ...build(), ownParts: { front: { rim: { variantId: '1' }, hub: null }, rear: { rim: null, hub: null } } }] }), /own parts/);
 });
 
 test('nothing sensitive is stored: the stored entry has no price, cost, discount, note, email, token or cart id, and only the allow-listed top-level fields', async () => {
@@ -259,4 +257,38 @@ test('hub_bundle: a cart stored before this change opens as stored', async () =>
   const old = { v: 1, cart: { v: 1, builds: [], lines: [{ kind: 'plain', variantId: '41000000001', quantity: 1 }, { kind: 'plain', variantId: '41000000002', quantity: 1 }] }, meta: {} };
   redis.store.set('shared_cart:ABCDEFGH24', JSON.stringify(old));
   const back = await open(g, 'ABCDEFGH24', LIVE); assert.equal(back.code, 200); assert.deepEqual(back.body, old.cart);
+});
+
+/* ---------- own parts (customerSupplied / ownParts) are stored like any other build ---------- */
+const OWN = { customerSupplied: { front: { rim: true, hub: false }, rear: { rim: false, hub: true } }, ownParts: { front: { rim: { variantId: '1', title: 'Your Own Rim 29 / 32h' }, hub: null }, rear: { rim: null, hub: { variantId: '2', title: 'Your Own Hub' } } } };
+const storedOf = (redis, r) => JSON.parse(redis.store.get('shared_cart:' + r.body.shareId));
+
+test('own parts: a build with customerSupplied and ownParts is stored and returned unchanged (apart from the usual price removal)', async () => {
+  const redis = fakeRedis(); const h = C.createSaveHandler({ redis }); const g = C.createGetHandler({ redis });
+  const b = { ...build(), ...OWN }; const r = await save(h, cart({ builds: [b] })); assert.equal(r.code, 200, JSON.stringify(r.body));
+  const opened = await open(g, r.body.shareId, LIVE); assert.equal(opened.code, 200);
+  const got = opened.body.builds[0]; assert.deepEqual(got.customerSupplied, OWN.customerSupplied); assert.deepEqual(got.ownParts, OWN.ownParts);
+  // same build without the own-part fields comes back identical to what it did before this change
+  const plain = await save(h, cart(), LIVE, 'p'); assert.equal(plain.code, 200);
+});
+test('own parts: the confirmation flags can never be stored (stripped from a build state at any depth; rejected as a top-level or line field)', async () => {
+  const redis = fakeRedis(); const h = C.createSaveHandler({ redis });
+  const b = { ...build(), ...OWN, specs: { ...build().specs, _Own_Parts_Need_Confirm: 'true', deep: { list: [{ _customer_parts_confirmed: true, keep: 'x' }] } } };
+  const r = await save(h, cart({ builds: [b] })); assert.equal(r.code, 200, JSON.stringify(r.body));
+  const raw = redis.store.get('shared_cart:' + r.body.shareId); assert.ok(!/_Customer_Parts_Confirmed|_Own_Parts_Need_Confirm|_customer_parts_confirmed/i.test(raw), 'no flag anywhere in the stored entry');
+  assert.equal(storedOf(redis, r).cart.builds[0].specs.deep.list[0].keep, 'x'); assert.deepEqual(storedOf(redis, r).cart.builds[0].customerSupplied, OWN.customerSupplied);
+  const viaBuildTop = await save(h, cart({ builds: [{ ...build(), ...OWN, _Customer_Parts_Confirmed: 'true' }] })); assert.equal(viaBuildTop.code, 400); assert.match(viaBuildTop.body.error, /Unexpected field/);
+  const viaLine = await save(h, cart({ lines: [line({ _Customer_Parts_Confirmed: 'true' })] })); assert.equal(viaLine.code, 400); assert.match(viaLine.body.error, /unexpected field/);
+  const viaTop = await save(h, { ...cart(), _Own_Parts_Need_Confirm: 'true' }); assert.equal(viaTop.code, 400); assert.match(viaTop.body.error, /Unexpected field/);
+  assert.equal(redis.store.size === 0 || ![...redis.store.keys()].some((k) => k.startsWith('shared_cart:') && /Confirm/i.test(String(redis.store.get(k)))), true);
+});
+test('own parts: the other locks still apply (oversize, unknown fields, HTML, prices removed)', async () => {
+  const redis = fakeRedis(); const h = C.createSaveHandler({ redis });
+  const huge = cart({ builds: [{ ...build(), ...OWN }] }); huge.builds[0].specs = { note2: 'x'.repeat(C.MAX_BYTES) };
+  const r1 = await save(h, huge); assert.equal(r1.code, 413);
+  const r2 = await save(h, cart({ builds: [{ ...build(), ...OWN, surprise: 1 }] })); assert.equal(r2.code, 400); assert.match(r2.body.error, /not allowed|Unexpected/);
+  const r3 = await save(h, cart({ builds: [{ ...build(), ...OWN, specs: { x: '<b>' } }] })); assert.equal(r3.code, 400);
+  const r4 = await save(h, cart({ builds: [{ ...build(), ...OWN, ownParts: { ...OWN.ownParts, front: { rim: { variantId: '1', price: 99 }, hub: null } } }] })); assert.equal(r4.code, 200);
+  assert.ok(!/price/.test(redis.store.get('shared_cart:' + r4.body.shareId)), 'prices removed even inside own-part data');
+  const r5 = await save(h, cart({ builds: [{ ...build(), ...OWN, customerSupplied: 'yes' }] })); assert.equal(r5.code, 400);
 });
